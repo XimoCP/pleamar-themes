@@ -1,0 +1,9 @@
+[Unit]
+Description=Watch the Vitreus palette and re-render Pleamar templates
+
+[Path]
+PathChanged=%h/.local/share/pleamar/vitreus/palette.json
+Unit=pleamar-theme-watch.service
+
+[Install]
+WantedBy=default.target

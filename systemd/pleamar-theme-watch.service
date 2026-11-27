@@ -1,0 +1,8 @@
+[Unit]
+Description=Render Pleamar colour templates from the Vitreus palette
+Documentation=file:%h/Proyectos/pleamar-themes/README.md
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/Proyectos/pleamar-themes/engine.py render --palette %h/.local/share/pleamar/vitreus/palette.json --config %h/.config/pleamar-themes/theme.toml
+WorkingDirectory=%h/Proyectos/pleamar-themes

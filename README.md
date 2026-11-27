@@ -16,6 +16,7 @@ It does **not** modify Pleamar core or the Vitreus checkout.
 - `theme.toml` — example catalog with pleamar-owned output filenames.
 - `templates/` — starter templates: kitty, gtk, strata, oh-my-posh, neovim.
 - `pleamar/` — reusable `.plm`/`.luau` library for Pleamar scenes.
+- `install.sh` — copies the catalog into `$XDG_CONFIG_HOME/pleamar-themes`.
 - `systemd/` — optional user units that watch the Vitreus palette.
 
 ## Palette inputs
@@ -93,6 +94,33 @@ python3 engine.py watch --palette ~/.local/share/pleamar/vitreus/palette.json \
 
 Run with `--dry-run` to see what would change without writing anything, or
 `--only kitty` to render a single template.
+
+## Vitreus integration
+
+Vitreus already writes `~/.local/share/pleamar/vitreus/palette.json` on every
+Iris wallpaper change. The engine watches that file; nothing in the Vitreus git
+checkout is edited.
+
+```sh
+./install.sh                       # copies theme.toml + templates to $XDG_CONFIG_HOME/pleamar-themes
+python3 engine.py watch \
+  --palette ~/.local/share/pleamar/vitreus/palette.json \
+  --config ~/.config/pleamar-themes/theme.toml
+```
+
+For a systemd user service instead of a foreground watcher:
+
+```sh
+mkdir -p ~/.config/systemd/user
+cp systemd/pleamar-theme-watch.* ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now pleamar-theme-watch.path
+```
+
+Enabling the unit is a separate, explicit decision; `install.sh` only does it
+when called with `--enable-systemd`. Application include pointers also stay
+under your control — the engine never edits `kitty.conf`, `gtk.css` or Qt config
+to point at its own files.
 
 ## Tests
 
