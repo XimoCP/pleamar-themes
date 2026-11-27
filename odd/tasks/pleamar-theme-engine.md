@@ -18,10 +18,10 @@ Branch: `feature/theme-engine` (new repo `~/Proyectos/pleamar-themes`). Delivery
 
 ## Tasks
 
-- T1 — S1-S4 — inline — done (13 tests OK) — commit: pending — Core CLI: palette load, token expansion, template render, hooks, atomic idempotent writes, tests.
-- T2 — S2,S3,S5 — inline — pending — commit: - — Starter template catalog and coexistence guards, with docs.
-- T3 — S2,S3 — inline — pending — commit: - — Reusable Pleamar `library Theme` + `.luau` plugin under a shared folder, with docs.
-- T4 — S2,S3,S6 — inline — pending — commit: - — Vitreus `palette.json` watcher, opt-in config, systemd user unit, docs.
+- T1 — S1-S4 — inline — done (13 tests OK) — commit: 5f455dc — Core CLI: palette load, token expansion, template render, hooks, atomic idempotent writes, tests.
+- T2 — S2,S3,S5 — inline — done (16 tests OK) — commit: ea3ae8b — Starter template catalog and coexistence guards, with docs.
+- T3 — S2,S3 — inline — done (19 tests OK) — commit: 8a9dbfb — Reusable Pleamar `library Theme` + `.luau` helper module under a shared folder, with docs.
+- T4 — S2,S3,S6 — inline — done (22 tests OK) — commit: 2ce9698 — Vitreus `palette.json` watcher, opt-in config, systemd user unit, docs.
 
 ## Log
 
@@ -34,3 +34,5 @@ Branch: `feature/theme-engine` (new repo `~/Proyectos/pleamar-themes`). Delivery
 **L4** (evidence, read-only investigation): Noctalia v5.6.0 uses palette source -> ~28 roles expanded to ~72 template tokens -> `{{colors.<token>.<mode>.<format>}}` templates -> pre/post hooks. Its built-in catalog has 21 IDs. Vitreus already has a similar pipeline: `iris_fx.apply_palette` (`vitreus.luau:3422-3477`) writes `palette.json`, `palette.plm`, `wm-palette.plm`, pushes `pal_*` facts and applies Hyprland colors. Pleamar scenes cannot write outside their own folder (`src/platform/files.rs:26-34`) and use `sys.call("say", scene, cmd)` (`docs/11-language-reference.md:421-436`) for cross-scene messages. Live desktop is Hyprland + Noctalia; Noctalia currently owns `gtk.css` and kitty's `themes/noctalia.conf`.
 
 **L5** (constraints): Two unrelated repos have uncommitted local changes: `~/.local/share/pleamar/src/pleamar` (`src/platform/wayland.rs`) and `~/.config/pleamar/shells/vitreus` (`vitreus.plm`). Neither is edited by this feature.
+
+**L6** (verification): `python3 -m unittest discover -s tests -v` -> 22 tests OK. `pleamar --check pleamar/theme-smoke.plm` -> ok. No file in the Pleamar core or Vitreus checkout was modified; no systemd unit was enabled; no application include pointer was changed.
