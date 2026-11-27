@@ -1,0 +1,70 @@
+import json
+import os
+import tempfile
+import tomllib
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from pleamar_themes.palette import Palette
+from pleamar_themes.render import apply_config, load_config
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+class CatalogTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.xdg = os.path.join(self.tmp.name, "xdg")
+        self.env = patch.dict(os.environ, {"XDG_CONFIG_HOME": self.xdg})
+        self.env.start()
+        self.addCleanup(self.env.stop)
+        p = os.path.join(self.tmp.name, "palette.json")
+        Path(p).write_text('{"ink":"#fef6f1","deep":"#122a33","mint":"#fff2ea",'
+                           '"onmint":"#10161a","panel":"#296377","tint":"#204d5c",'
+                           '"faint":"#f5f9fa","mintlo":"#ffd2b7","minthi":"#fff6f0",'
+                           '"off":"#51727d","alert":"#ebc3b7","wink":"#fef6f1"}')
+        self.palette = Palette.from_file(p, "dark")
+
+    def test_shipped_catalog_renders_all_templates(self):
+        config = load_config(str(ROOT / "theme.toml"))
+        results = apply_config(config, self.palette, str(ROOT))
+        self.assertEqual(len(results), 6)
+        self.assertTrue(all(r["status"] == "written" for r in results), results)
+
+        kitty = Path(self.xdg, "kitty", "themes", "pleamar.conf").read_text()
+        self.assertIn("# pleamar-theme-engine", kitty)
+        self.assertIn("background #122a33", kitty)
+        self.assertIn("color0 #122a33", kitty)
+
+        gtk = Path(self.xdg, "gtk-3.0", "pleamar.css").read_text()
+        self.assertIn("@define-color pleamar_primary #fff2ea;", gtk)
+
+        strata = tomllib.loads(Path(self.xdg, "strata", "themes", "pleamar.toml").read_text())
+        self.assertEqual(strata["accent"], "#fff2ea")
+
+        omp = json.loads(Path(self.xdg, "oh-my-posh", "pleamar-palette.json").read_text())
+        self.assertEqual(omp["__engine"], "pleamar-theme-engine")
+
+        nvim = Path(self.xdg, "nvim", "lua", "pleamar.lua").read_text()
+        self.assertIn('-- pleamar-theme-engine', nvim)
+
+    def test_marker_guard_preserves_foreign_file(self):
+        target = Path(self.xdg, "kitty", "themes", "pleamar.conf")
+        target.parent.mkdir(parents=True)
+        target.write_text("include themes/noctalia.conf\n")
+        config = load_config(str(ROOT / "theme.toml"))
+        results = apply_config(config, self.palette, str(ROOT), only=["kitty"])
+        self.assertEqual(results[0]["status"], "skipped")
+        self.assertEqual(target.read_text(), "include themes/noctalia.conf\n")
+
+    def test_noctalia_owned_files_are_never_written(self):
+        config = load_config(str(ROOT / "theme.toml"))
+        entries = [os.path.basename(p) for entry in config.values()
+                   for p in (entry["output"] if isinstance(entry["output"], list) else [entry["output"]])]
+        self.assertTrue(all("noctalia" not in name for name in entries), entries)
+
+
+if __name__ == "__main__":
+    unittest.main()

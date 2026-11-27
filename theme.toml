@@ -1,0 +1,33 @@
+# Example template catalog. Copy to ~/.config/pleamar-themes/theme.toml and edit.
+# Every output uses a pleamar-owned filename: this engine never takes over
+# noctalia.conf, noctalia.css or colors/noctalia.conf.
+
+[templates.kitty]
+input = "templates/kitty/pleamar.conf"
+output = "$XDG_CONFIG_HOME/kitty/themes/pleamar.conf"
+marker = "# pleamar-theme-engine"
+
+[templates.gtk3]
+input = "templates/gtk/pleamar.css"
+output = "$XDG_CONFIG_HOME/gtk-3.0/pleamar.css"
+marker = "/* pleamar-theme-engine */"
+
+[templates.gtk4]
+input = "templates/gtk/pleamar.css"
+output = "$XDG_CONFIG_HOME/gtk-4.0/pleamar.css"
+marker = "/* pleamar-theme-engine */"
+
+[templates.strata]
+input = "templates/strata/pleamar.toml"
+output = "$XDG_CONFIG_HOME/strata/themes/pleamar.toml"
+marker = "# pleamar-theme-engine"
+
+[templates.oh_my_posh]
+input = "templates/oh-my-posh/pleamar.json"
+output = "$XDG_CONFIG_HOME/oh-my-posh/pleamar-palette.json"
+marker = "\"__engine\": \"pleamar-theme-engine\""
+
+[templates.neovim]
+input = "templates/nvim/pleamar.lua"
+output = "$XDG_CONFIG_HOME/nvim/lua/pleamar.lua"
+marker = "-- pleamar-theme-engine"
