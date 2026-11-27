@@ -23,7 +23,22 @@ def render(text, palette, mode=None):
     return TOKEN_RE.sub(sub, text)
 
 
+XDG_DEFAULTS = {
+    "XDG_CONFIG_HOME": (".config",),
+    "XDG_DATA_HOME": (".local", "share"),
+    "XDG_CACHE_HOME": (".cache",),
+    "XDG_STATE_HOME": (".local", "state"),
+}
+
+
 def _expand_path(value, config_dir):
+    # expandvars() leaves an unset variable as a literal "$NAME", which would
+    # turn an output path into a directory named "$XDG_CONFIG_HOME".
+    home = os.environ.get("HOME") or os.path.expanduser("~")
+    for key, parts in XDG_DEFAULTS.items():
+        default = os.path.join(home, *parts)
+        value = value.replace("${%s}" % key, os.environ.get(key) or default)
+        value = value.replace("$%s" % key, os.environ.get(key) or default)
     value = os.path.expandvars(value)
     value = os.path.expanduser(value)
     value = value.replace("{{config_dir}}", config_dir)

@@ -72,6 +72,21 @@ class RenderTests(unittest.TestCase):
             again = apply_config(config, self.palette, cfgdir)
             self.assertEqual(again[0]["status"], "unchanged")
 
+    def test_unset_xdg_config_home_falls_back_to_home(self):
+        cfgdir = os.path.join(self.root, "c3")
+        os.makedirs(cfgdir)
+        Path(cfgdir, "t.tmpl").write_text("x={{colors.ink.default.hex}}\n")
+        Path(cfgdir, "theme.toml").write_text(
+            '[templates.demo]\ninput = "t.tmpl"\noutput = "$XDG_CONFIG_HOME/demo/pleamar.conf"\n'
+        )
+        with patch.dict(os.environ, {"HOME": self.root}):
+            os.environ.pop("XDG_CONFIG_HOME", None)
+            results = apply_config(load_config(os.path.join(cfgdir, "theme.toml")),
+                                   self.palette, cfgdir)
+        self.assertEqual(results[0]["status"], "written")
+        self.assertTrue(Path(self.root, ".config", "demo", "pleamar.conf").exists())
+        self.assertFalse(Path(cfgdir, "$XDG_CONFIG_HOME").exists())
+
     def test_config_only_filter(self):
         cfgdir = os.path.join(self.root, "c2")
         os.makedirs(cfgdir)
