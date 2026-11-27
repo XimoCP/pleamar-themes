@@ -44,6 +44,11 @@ def build_parser():
     l = sub.add_parser("templates", help="list configured template ids")
     l.add_argument("--config", required=True)
 
+    f = sub.add_parser("facts", help="print th_* fact declarations for a Pleamar scene")
+    f.add_argument("--palette", required=True)
+    f.add_argument("--prefix", default="th")
+    f.add_argument("--say", help="print pleamar --say commands for this scene instead")
+
     w = sub.add_parser("watch", help="re-render when the palette file changes")
     palette_arg(w)
     w.add_argument("--config", required=True)
@@ -58,6 +63,19 @@ def main(argv=None):
     if args.command == "templates":
         for name, entry in load_config(args.config).items():
             print("%s\t%s" % (name, entry.get("output") or entry.get("output_path") or ""))
+        return 0
+
+    if args.command == "facts":
+        from pleamar_themes.colors import hex_to_rgb
+        with open(args.palette, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        roles = {k: v for k, v in data.items() if isinstance(v, str) and v.startswith("#")}
+        for role, value in roles.items():
+            channels = [c / 255 for c in hex_to_rgb(value)]
+            for axis, channel in zip("rgb", channels):
+                fact = "%s_%s_%s" % (args.prefix, role, axis)
+                line = "fact %s = %.4f" % (fact, channel)
+                print(("pleamar --say %s %s" % (args.say, line)) if args.say else line)
         return 0
 
     palette = Palette.from_file(args.palette, args.mode)
