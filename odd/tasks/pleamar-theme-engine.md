@@ -1,0 +1,36 @@
+# Pleamar Theme Engine — standalone renderer + reusable Pleamar library
+
+Branch: `feature/theme-engine` (new repo `~/Proyectos/pleamar-themes`). Delivery strategy: `single-pr` (no push or PR without explicit user decision). Runner: `python3 -m unittest discover -s tests -v`.
+
+## Specs
+
+**S1.** "investiga como funciona el motor de noctalia para crear o aprovechar sus  plantillas de color y así  tener una cohesión visiual de escritorio con todas las aplicaciones."
+
+**S2.** "lo que quiero es crear un motor que funcione para Pleamar en general y para Vitreus en particular... Pero basandonos en como lo hace Noctalia. Y así aprovechar a crear nuestras propias plantillas de colores. Y temas."
+
+**S3.** User selected: "Independiente + library (Recommended)" — "Un CLI/daemon propio outside Pleamar que lee la paleta y renderiza plantillas a CUALQUIER app, más un módulo .plm/.luau reutilizable para escenas. No toca el core de Pleamar ni tu vitreus.plm modificado. Es lo que más se parece a Noctalia y sirve para cualquier shell."
+
+**S4.** Assumption (not requested explicitly): the first version uses Python 3 stdlib (`tomllib`, `unittest`) because Python 3.14 is installed and Vitreus already uses Python tooling (`bin/vitreus-themes`). No new dependency is added.
+
+**S5.** Assumption (not requested explicitly): the engine writes to distinct output filenames (`themes/pleamar.conf`, `pleamar.css`, etc.) and uses marker guards, so it never takes ownership of files currently written by Noctalia (`noctalia.conf`, `noctalia.css`, `colors/noctalia.conf`).
+
+**S6.** Assumption (not requested explicitly): Vitreus integration is a watcher on the already-generated `~/.local/share/pleamar/vitreus/palette.json`; no file in the Vitreus git checkout is edited.
+
+## Tasks
+
+- T1 — S1-S4 — inline — done (13 tests OK) — commit: pending — Core CLI: palette load, token expansion, template render, hooks, atomic idempotent writes, tests.
+- T2 — S2,S3,S5 — inline — pending — commit: - — Starter template catalog and coexistence guards, with docs.
+- T3 — S2,S3 — inline — pending — commit: - — Reusable Pleamar `library Theme` + `.luau` plugin under a shared folder, with docs.
+- T4 — S2,S3,S6 — inline — pending — commit: - — Vitreus `palette.json` watcher, opt-in config, systemd user unit, docs.
+
+## Log
+
+**L1** (user, original request): "investiga como funciona el motor de noctalia para crear o aprovechar sus  plantillas de color y así  tener una cohesión visiual de escritorio con todas las aplicaciones."
+
+**L2** (user, scope change): "lo que quiero es crear un motor que funcione para Pleamar en general y para Vitreus en particular... Pero basandonos en como lo hace Noctalia. Y así aprovechar a crear nuestras propias plantillas de colores. Y temas."
+
+**L3** (user decision): "Independiente + library (Recommended)" — standalone CLI/daemon + reusable Pleamar library; do not touch Pleamar core or the modified `vitreus.plm`.
+
+**L4** (evidence, read-only investigation): Noctalia v5.6.0 uses palette source -> ~28 roles expanded to ~72 template tokens -> `{{colors.<token>.<mode>.<format>}}` templates -> pre/post hooks. Its built-in catalog has 21 IDs. Vitreus already has a similar pipeline: `iris_fx.apply_palette` (`vitreus.luau:3422-3477`) writes `palette.json`, `palette.plm`, `wm-palette.plm`, pushes `pal_*` facts and applies Hyprland colors. Pleamar scenes cannot write outside their own folder (`src/platform/files.rs:26-34`) and use `sys.call("say", scene, cmd)` (`docs/11-language-reference.md:421-436`) for cross-scene messages. Live desktop is Hyprland + Noctalia; Noctalia currently owns `gtk.css` and kitty's `themes/noctalia.conf`.
+
+**L5** (constraints): Two unrelated repos have uncommitted local changes: `~/.local/share/pleamar/src/pleamar` (`src/platform/wayland.rs`) and `~/.config/pleamar/shells/vitreus` (`vitreus.plm`). Neither is edited by this feature.
