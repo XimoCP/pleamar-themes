@@ -35,13 +35,13 @@ class VitreusIntegrationTests(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertEqual((root / "out" / "pleamar.conf").read_text(), "accent=#ffffff\n")
 
-    def test_systemd_units_watch_vitreus_palette(self):
-        path = (ROOT / "systemd" / "pleamar-theme-watch.path").read_text()
+    def test_systemd_unit_is_a_debouncing_watcher(self):
         service = (ROOT / "systemd" / "pleamar-theme-watch.service").read_text()
-        self.assertIn("palette.json", path)
-        self.assertIn("PathChanged=", path)
-        self.assertIn("Type=oneshot", service)
-        self.assertIn("engine.py render", service)
+        self.assertIn("palette.json", service)
+        self.assertIn("Type=simple", service)
+        self.assertIn("engine.py watch", service)
+        self.assertIn("Restart=on-failure", service)
+        self.assertFalse((ROOT / "systemd" / "pleamar-theme-watch.path").exists())
 
 
 if __name__ == "__main__":

@@ -20,8 +20,12 @@ printf '  python3 %s/engine.py render --palette %s/.local/share/pleamar/vitreus/
 if [[ "${1:-}" == "--enable-systemd" ]]; then
     unit_dir="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
     mkdir -p "$unit_dir"
-    cp "$src/systemd/pleamar-theme-watch.service" "$src/systemd/pleamar-theme-watch.path" "$unit_dir/"
+    if [ -f "$unit_dir/pleamar-theme-watch.path" ]; then
+        systemctl --user disable --now pleamar-theme-watch.path 2>/dev/null || true
+        rm -f "$unit_dir/pleamar-theme-watch.path"
+    fi
+    cp "$src/systemd/pleamar-theme-watch.service" "$unit_dir/"
     systemctl --user daemon-reload
-    systemctl --user enable --now pleamar-theme-watch.path
-    printf 'Enabled pleamar-theme-watch.path\n'
+    systemctl --user enable --now pleamar-theme-watch.service
+    printf 'Enabled pleamar-theme-watch.service\n'
 fi

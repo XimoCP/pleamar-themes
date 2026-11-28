@@ -112,15 +112,19 @@ For a systemd user service instead of a foreground watcher:
 
 ```sh
 mkdir -p ~/.config/systemd/user
-cp systemd/pleamar-theme-watch.* ~/.config/systemd/user/
+cp systemd/pleamar-theme-watch.service ~/.config/systemd/user/
 systemctl --user daemon-reload
-systemctl --user enable --now pleamar-theme-watch.path
+systemctl --user enable --now pleamar-theme-watch.service
 ```
+
+This is a long-running watcher, not a `.path` unit: Vitreus rewrites
+`palette.json` several times while switching themes, and a oneshot unit hit
+systemd's start limit (5 starts in 10 s) and stopped updating. The watcher
+compares mtimes and re-renders only when the file actually changes.
 
 Enabling the unit is a separate, explicit decision; `install.sh` only does it
 when called with `--enable-systemd`. Application include pointers also stay
-under your control — the engine never edits `kitty.conf`, `gtk.css` or Qt config
-to point at its own files.
+under your control.
 
 ## Tests
 
