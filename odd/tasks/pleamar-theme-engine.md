@@ -16,8 +16,11 @@ Branch: `feature/theme-engine` (new repo `~/Proyectos/pleamar-themes`). Delivery
 
 **S6.** Assumption (not requested explicitly): Vitreus integration is a watcher on the already-generated `~/.local/share/pleamar/vitreus/palette.json`; no file in the Vitreus git checkout is edited.
 
+**S7.** "tienes que migrar todas las que tiene noctalia con su plantilla... por ahora." Assumption (not requested explicitly): migrate every app covered by Noctalia's currently active templates by creating the missing pleamar-owned templates and flipping each application's consumer pointer to the pleamar-generated output. Noctalia's own generated files stay untouched.
+
 ## Tasks
 
+- T5 — S7 — inline — partial (12 punteros migrados, 25 tests OK) — commit: pending — Migrate all apps with active Noctalia templates: add missing templates, flip consumer pointers with backups, verify.
 - T1 — S1-S4 — inline — done (13 tests OK) — commit: 5f455dc — Core CLI: palette load, token expansion, template render, hooks, atomic idempotent writes, tests.
 - T2 — S2,S3,S5 — inline — done (16 tests OK) — commit: ea3ae8b — Starter template catalog and coexistence guards, with docs.
 - T3 — S2,S3 — inline — done (19 tests OK) — commit: 8a9dbfb — Reusable Pleamar `library Theme` + `.luau` helper module under a shared folder, with docs.
@@ -36,5 +39,9 @@ Branch: `feature/theme-engine` (new repo `~/Proyectos/pleamar-themes`). Delivery
 **L5** (constraints): Two unrelated repos have uncommitted local changes: `~/.local/share/pleamar/src/pleamar` (`src/platform/wayland.rs`) and `~/.config/pleamar/shells/vitreus` (`vitreus.plm`). Neither is edited by this feature.
 
 **L6** (verification): `python3 -m unittest discover -s tests -v` -> 22 tests OK. `pleamar --check pleamar/theme-smoke.plm` -> ok. No file in the Pleamar core or Vitreus checkout was modified; no application include pointer was changed.
+
+**L9** (migration, 2026-11-28): Added 13 derived tokens required by Noctalia templates (on_background, surface_container_lowest, *_fixed_dim, *_container, on_*_container, surface_bright, secondary_fixed). Added `| set_alpha: N` filter support. Created 16 pleamar-owned templates: btop, kcolorscheme, qt (two outputs), opencode, oh-my-posh, fastfetch, neovim, umbriel, gimp, steam, zen (two outputs), plus the original six. Flipped 12 consumer pointers with backups at `/tmp/opencode/pleamar-migration-backup-20261128-072629`: kitty, gtk3, gtk4, strata, nvim, btop, kdeglobals (two keys), qt5ct, qt6ct, opencode, umbriel. Watcher re-triggered and pointers survived. Noctalia outputs untouched (mtimes 2026-11-27 04:22). Still not wired: fastfetch (hand-owned JSONC with comments), vscode (pointer selects Matugen, different theme identity), pywalfox (needs Noctalia's Firefox host and `{{image}}`), zen-browser (no profiles installed), gimp/steam (no consumer pointer found). These need a user decision.
+
+**L8** (user, scope change, 2026-11-28): "tienes que migrar todas las que tiene noctalia con su plantilla... por ahora."
 
 **L7** (install and bugfix, 2026-11-28): User authorized installing the catalog and enabling the watcher. `./install.sh --enable-systemd` installed `~/.config/pleamar-themes` and enabled `pleamar-theme-watch.path` (enabled/active). First render exposed a bug: `XDG_CONFIG_HOME` is unset in this session, so `expandvars()` left the literal `$XDG_CONFIG_HOME` and outputs landed in a same-named folder inside the config dir. Fixed in `pleamar_themes/render.py` with an XDG fallback to `$HOME`; added a regression test (23 tests OK). Wrong-path files were moved to `/tmp/opencode/pleamar-theme-wrong-path-1795822222`, then all six outputs were regenerated in their real paths. Touching `palette.json` triggered the systemd service and the second render was `unchanged` for all templates. Application include pointers still point at Noctalia (`themes/noctalia.conf`, `noctalia.css`).

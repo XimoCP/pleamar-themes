@@ -7,8 +7,8 @@ set -euo pipefail
 src="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 dest="${XDG_CONFIG_HOME:-$HOME/.config}/pleamar-themes"
 
-mkdir -p "$dest"
-cp -R "$src/templates" "$dest/templates"
+mkdir -p "$dest/templates"
+cp -R "$src/templates/." "$dest/templates/"
 cp "$src/theme.toml" "$dest/theme.toml"
 chmod +x "$src/engine.py"
 

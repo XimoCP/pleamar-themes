@@ -1,6 +1,5 @@
-# Example template catalog. Copy to ~/.config/pleamar-themes/theme.toml and edit.
-# Every output uses a pleamar-owned filename: this engine never takes over
-# noctalia.conf, noctalia.css or colors/noctalia.conf.
+# Pleamar-owned template catalog. Mirrors every app template Noctalia has
+# active, but writes to distinct filenames so Noctalia's outputs stay intact.
 
 [templates.kitty]
 input = "templates/kitty/pleamar.conf"
@@ -22,12 +21,62 @@ input = "templates/strata/pleamar.toml"
 output = "$XDG_CONFIG_HOME/strata/themes/pleamar.toml"
 marker = "# pleamar-theme-engine"
 
+[templates.neovim]
+input = "templates/neovim/pleamar.lua"
+output = "$XDG_CONFIG_HOME/nvim/lua/pleamar.lua"
+marker = "-- pleamar-theme-engine"
+
+[templates.btop]
+input = "templates/btop/pleamar.theme"
+output = "$XDG_CONFIG_HOME/btop/themes/pleamar.theme"
+marker = "# pleamar-theme-engine"
+
+[templates.kcolorscheme]
+input = "templates/kde/pleamar.colors"
+output = "$XDG_DATA_HOME/color-schemes/pleamar.colors"
+marker = "# pleamar-theme-engine"
+
+[templates.qt]
+input = "templates/qt/pleamar.conf"
+output = ["$XDG_CONFIG_HOME/qt5ct/colors/pleamar.conf", "$XDG_CONFIG_HOME/qt6ct/colors/pleamar.conf"]
+marker = "# pleamar-theme-engine"
+
+[templates.opencode]
+input = "templates/opencode/pleamar.json"
+output = "$XDG_CONFIG_HOME/opencode/themes/pleamar.json"
+marker = "\"__engine\": \"pleamar-theme-engine\""
+
 [templates.oh_my_posh]
-input = "templates/oh-my-posh/pleamar.json"
+input = "templates/oh-my-posh/pleamar-palette.json"
 output = "$XDG_CONFIG_HOME/oh-my-posh/pleamar-palette.json"
 marker = "\"__engine\": \"pleamar-theme-engine\""
 
-[templates.neovim]
-input = "templates/nvim/pleamar.lua"
-output = "$XDG_CONFIG_HOME/nvim/lua/pleamar.lua"
-marker = "-- pleamar-theme-engine"
+[templates.fastfetch]
+input = "templates/fastfetch/pleamar.jsonc"
+output = "$XDG_CONFIG_HOME/fastfetch/themes/pleamar.jsonc"
+marker = "// pleamar-theme-engine"
+
+[templates.umbriel]
+input = "templates/umbriel/pleamar.toml"
+output = "$XDG_CONFIG_HOME/umbriel/pleamar.toml"
+marker = "# pleamar-theme-engine"
+
+[templates.gimp]
+input = "templates/gimp/pleamar.css"
+output = "$XDG_CONFIG_HOME/GIMP/3.2/pleamar.css"
+marker = "/* pleamar-theme-engine */"
+
+[templates.steam]
+input = "templates/steam/pleamar.css"
+output = "$HOME/.steam/steam/steamui/skins/Material-Theme/css/main/colors/pleamar.css"
+marker = "/* pleamar-theme-engine */"
+
+[templates.zen_chrome]
+input = "templates/zen-browser/pleamar-userChrome.css"
+output = "$XDG_CACHE_HOME/noctalia/zen-browser/pleamar-userChrome.css"
+marker = "/* pleamar-theme-engine */"
+
+[templates.zen_content]
+input = "templates/zen-browser/pleamar-userContent.css"
+output = "$XDG_CACHE_HOME/noctalia/zen-browser/pleamar-userContent.css"
+marker = "/* pleamar-theme-engine */"

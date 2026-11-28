@@ -5,9 +5,13 @@ import re
 import subprocess
 import tempfile
 
+from .colors import rgba
 from .palette import Palette
 
-TOKEN_RE = re.compile(r"\{\{\s*colors\.([a-z_0-9]+)\.([a-z_0-9]+)\.([a-z_0-9]+)\s*\}\}")
+TOKEN_RE = re.compile(
+    r"\{\{\s*colors\.([a-z_0-9]+)\.([a-z_0-9]+)\.([a-z_0-9]+)"
+    r"(?:\s*\|\s*set_alpha:\s*([0-9.]+))?\s*\}\}"
+)
 
 
 def render(text, palette, mode=None):
@@ -15,9 +19,11 @@ def render(text, palette, mode=None):
     active = mode or palette.active
 
     def sub(match):
-        token, token_mode, fmt = match.groups()
+        token, token_mode, fmt, alpha = match.groups()
         if token_mode == "default":
             token_mode = active
+        if alpha is not None:
+            return rgba(palette.token(token, token_mode, "hex"), round(float(alpha) * 255))
         return palette.token(token, token_mode, fmt)
 
     return TOKEN_RE.sub(sub, text)

@@ -33,9 +33,22 @@ class RenderTests(unittest.TestCase):
         out = render(text, self.palette)
         self.assertEqual(out, "bg=#122a33\nfg=fef6f1\nrgb=255,242,234\n")
 
+    def test_all_noctalia_template_tokens_are_available(self):
+        tokens = self.palette.tokens()
+        for name in ("on_background", "surface_container_lowest", "surface_bright",
+                     "primary_fixed_dim", "secondary_fixed", "secondary_fixed_dim",
+                     "tertiary_fixed_dim", "secondary_container", "tertiary_container",
+                     "error_container", "on_secondary_container",
+                     "on_tertiary_container", "on_error_container"):
+            self.assertIn(name, tokens)
+
     def test_render_unknown_token_is_explicit(self):
         with self.assertRaises(KeyError):
             render("x={{colors.nope.default.hex}}", self.palette)
+
+    def test_set_alpha_filter(self):
+        out = render("x={{colors.primary.default.hex | set_alpha: 0.3}}", self.palette)
+        self.assertEqual(out, "x=255,242,234,76")
 
     def test_write_output_is_atomic_idempotent_and_marker_guarded(self):
         target = os.path.join(self.root, "sub", "theme.conf")

@@ -82,6 +82,30 @@ def expand(raw):
     if outline and background:
         tokens.setdefault("outline_variant", mix(outline, background, 0.5))
 
+    # Roles used by Noctalia's shipped app templates that are not authored in
+    # a 12-role Vitreus palette. All derived deterministically.
+    primary = tokens.get("primary")
+    secondary = tokens.get("secondary")
+    tertiary = tokens.get("tertiary")
+    error = tokens.get("error")
+    if on_surface:
+        tokens.setdefault("on_background", on_surface)
+    if surface and primary:
+        tokens.setdefault("surface_bright", mix(surface, primary, 0.05))
+    if surface and background:
+        tokens.setdefault("surface_container_lowest", mix(surface, background, 0.4))
+    for role, colour in (("primary", primary), ("secondary", secondary),
+                         ("tertiary", tertiary), ("error", error)):
+        if colour and background:
+            tokens.setdefault(role + "_fixed_dim", mix(colour, background, 0.15))
+            tokens.setdefault(role + "_container", mix(colour, background, 0.75))
+            tokens.setdefault("on_" + role + "_container",
+                              tokens.get("on_" + role, on_surface))
+    if secondary:
+        tokens.setdefault("secondary_fixed", mix(secondary, surface or background, 0.1))
+        if tokens.get("secondary_fixed_dim") is None:
+            tokens["secondary_fixed_dim"] = mix(secondary, background or surface, 0.15)
+
     term = raw.get("terminal", {})
     if isinstance(term, dict):
         for key, value in term.items():

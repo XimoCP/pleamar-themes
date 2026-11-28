@@ -16,8 +16,14 @@ class CatalogTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        self.xdg = os.path.join(self.tmp.name, "xdg")
-        self.env = patch.dict(os.environ, {"XDG_CONFIG_HOME": self.xdg})
+        root = self.tmp.name
+        self.xdg = os.path.join(root, "xdg")
+        self.env = patch.dict(os.environ, {
+            "HOME": root,
+            "XDG_CONFIG_HOME": self.xdg,
+            "XDG_DATA_HOME": os.path.join(root, "data"),
+            "XDG_CACHE_HOME": os.path.join(root, "cache"),
+        })
         self.env.start()
         self.addCleanup(self.env.stop)
         p = os.path.join(self.tmp.name, "palette.json")
@@ -30,7 +36,7 @@ class CatalogTests(unittest.TestCase):
     def test_shipped_catalog_renders_all_templates(self):
         config = load_config(str(ROOT / "theme.toml"))
         results = apply_config(config, self.palette, str(ROOT))
-        self.assertEqual(len(results), 6)
+        self.assertEqual(len(results), 16)
         self.assertTrue(all(r["status"] == "written" for r in results), results)
 
         kitty = Path(self.xdg, "kitty", "themes", "pleamar.conf").read_text()
