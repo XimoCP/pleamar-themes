@@ -31,7 +31,7 @@ class RenderTests(unittest.TestCase):
                 "fg={{colors.ink.light.hex_stripped}}\n"
                 "rgb={{colors.primary.dark.rgb}}\n")
         out = render(text, self.palette)
-        self.assertEqual(out, "bg=#122a33\nfg=fef6f1\nrgb=255,242,234\n")
+        self.assertEqual(out, "bg=#161b1d\nfg=fef6f1\nrgb=255,242,234\n")
 
     def test_all_noctalia_template_tokens_are_available(self):
         tokens = self.palette.tokens()

@@ -14,7 +14,7 @@ Both are expanded into one deterministic token namespace with
 import json
 import re
 
-from .colors import format_color, hex_to_rgb, mix
+from .colors import desaturate, format_color, hex_to_rgb, mix
 
 VITREUS_ROLES = (
     "ink", "faint", "mint", "mintlo", "minthi", "onmint", "tint",
@@ -56,6 +56,7 @@ def snake(name):
 
 def expand(raw):
     """Turn one variant's authored roles into the full token map."""
+    flat_vitreus = "deep" in raw and "panel" in raw
     tokens = {}
     for key, value in raw.items():
         if key == "terminal" or not isinstance(value, str):
@@ -69,6 +70,18 @@ def expand(raw):
     for target, source in ALIASES.items():
         if target not in tokens and source in tokens:
             tokens[target] = tokens[source]
+
+    # A Vitreus palette is a wallpaper theme: `panel` can be a saturated
+    # surface (a red card, for example). App themes want dark, quiet surfaces
+    # with the palette's colours used as accents instead. Explicit Noctalia
+    # palettes keep their authored surfaces.
+    if flat_vitreus and tokens.get("deep"):
+        neutral = desaturate(tokens["deep"], 0.12, 0.10)
+        tokens["background"] = neutral
+        tokens["surface"] = mix(neutral, "#ffffff", 0.05)
+        tokens["surface_variant"] = mix(neutral, "#ffffff", 0.10)
+        tokens["secondary"] = tokens.get("mint") or tokens.get("wink") or neutral
+        tokens["tertiary"] = tokens.get("mintlo") or tokens.get("mint") or neutral
 
     surface = tokens.get("surface", tokens.get("panel"))
     background = tokens.get("background", tokens.get("deep"))

@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from pleamar_themes.colors import desaturate
 from pleamar_themes.palette import Palette
 from pleamar_themes.render import apply_config, load_config
 
@@ -42,8 +43,8 @@ class CatalogTests(unittest.TestCase):
 
         kitty = Path(self.xdg, "kitty", "themes", "pleamar.conf").read_text()
         self.assertIn("# pleamar-theme-engine", kitty)
-        self.assertIn("background #122a33", kitty)
-        self.assertIn("color0 #122a33", kitty)
+        self.assertIn("background " + desaturate("#122a33", 0.12, 0.10), kitty)
+        self.assertIn("color0 " + desaturate("#122a33", 0.12, 0.10), kitty)
 
         gtk = Path(self.xdg, "gtk-3.0", "pleamar.css").read_text()
         self.assertIn("@define-color pleamar_primary #fff2ea;", gtk)

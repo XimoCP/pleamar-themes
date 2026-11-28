@@ -34,12 +34,15 @@ class PaletteTests(unittest.TestCase):
                         '"faint":"#f5f9fa","mintlo":"#ffd2b7","minthi":"#fff6f0",'
                         '"off":"#51727d","alert":"#ebc3b7","wink":"#fef6f1"}')
             p = Palette.from_file(path, "dark")
+        from pleamar_themes.colors import desaturate, luminance
         self.assertEqual(p.token("ink"), "#fef6f1")
-        self.assertEqual(p.token("background"), "#122a33")
+        self.assertEqual(p.token("background"), desaturate("#122a33", 0.12, 0.10))
+        self.assertLess(luminance(p.token("surface")), 40)
         self.assertEqual(p.token("primary"), "#fff2ea")
-        self.assertEqual(p.token("terminal_background"), "#122a33")
-        self.assertEqual(p.token("surface_container"), mix("#296377", "#122a33", 0.25))
+        self.assertEqual(p.token("terminal_background"), p.token("background"))
+        self.assertEqual(p.token("surface_container"), mix(p.token("surface"), p.token("background"), 0.25))
         self.assertEqual(p.token("ink", "light"), "#fef6f1")
+        self.assertNotEqual(p.token("tertiary"), p.token("error"))
 
     def test_noctalia_style_variants_and_aliases(self):
         with tempfile.TemporaryDirectory() as d:

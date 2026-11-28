@@ -48,6 +48,14 @@ def hsl(value):
     return "%d,%d%%,%d%%" % (round(h * 360), round(s * 100), round(l * 100))
 
 
+def desaturate(value, saturation=0.12, max_lightness=0.10):
+    """Quiet hue: low saturation and capped lightness, for dark app surfaces."""
+    r, g, b = (c / 255 for c in hex_to_rgb(value))
+    h, _, _ = colorsys.rgb_to_hls(r, g, b)
+    r2, g2, b2 = colorsys.hls_to_rgb(h, max_lightness, saturation)
+    return rgb_to_hex(tuple(round(c * 255) for c in (r2, g2, b2)))
+
+
 def format_color(value, fmt="hex"):
     r, g, b = hex_to_rgb(value)
     h, l, s = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)

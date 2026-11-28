@@ -44,6 +44,24 @@ Explicit values always win. Noctalia-like names (`primary`, `surface`,
 tokens (`surface_container*`, `outline_variant`, all `terminal_*`) are computed
 deterministically.
 
+## Surface and accent mapping
+
+A flat Vitreus palette is a wallpaper theme: roles such as `panel` and `tint`
+can be strongly saturated (a red card, for example). Rendering them straight
+into app themes paints every surface in that hue. Instead, for flat Vitreus
+palettes the engine derives quiet dark surfaces from `deep` (12% saturation,
+10% lightness), and uses the palette's own accent roles for the touches:
+
+- `background`, `surface`, `surface_variant`, `surface_container*` — neutral dark.
+- `primary`, `secondary` — `mint` (the active palette's accent).
+- `tertiary` — `mintlo`.
+- `error` — `alert`.
+- `on_surface`, `on_surface_variant` — `ink`, `faint`.
+
+Noctalia-style palettes with explicit `mSurface`/`mPrimary` keep their authored
+surfaces. The accent follows the active palette: switch Vitreus themes and the
+rendered apps change with it.
+
 ## Template syntax
 
 ```
