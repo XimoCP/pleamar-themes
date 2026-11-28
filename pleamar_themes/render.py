@@ -1,5 +1,6 @@
 """Template rendering, config handling and safe output writes."""
 
+import json
 import os
 import re
 import subprocess
@@ -12,9 +13,39 @@ TOKEN_RE = re.compile(
     r"\{\{\s*colors\.([a-z_0-9]+)\.([a-z_0-9]+)\.([a-z_0-9]+)"
     r"(?:\s*\|\s*set_alpha:\s*([0-9.]+))?\s*\}\}"
 )
+IMAGE_RE = re.compile(r"\{\{\s*image\s*\}\}")
 
 
-def render(text, palette, mode=None):
+def resolve_image(command):
+    """Get the current wallpaper path from a shell command (awww query --json)."""
+    command = os.environ.get("PLEAMAR_IMAGE_COMMAND") or command
+    if not command:
+        return ""
+    out = subprocess.run(command, shell=True, capture_output=True, text=True).stdout.strip()
+    try:
+        data = json.loads(out)
+
+        def find(node):
+            if isinstance(node, dict):
+                if isinstance(node.get("image"), str):
+                    return node["image"]
+                for value in node.values():
+                    found = find(value)
+                    if found:
+                        return found
+            elif isinstance(node, list):
+                for value in node:
+                    found = find(value)
+                    if found:
+                        return found
+            return None
+        return find(data) or ""
+    except ValueError:
+        match = re.search(r"image:\s*(\S+)", out)
+        return match.group(1) if match else ""
+
+
+def render(text, palette, mode=None, image=""):
     """Replace every ``{{colors.<token>.<mode>.<format>}}`` expression."""
     active = mode or palette.active
 
@@ -26,7 +57,7 @@ def render(text, palette, mode=None):
             return rgba(palette.token(token, token_mode, "hex"), round(float(alpha) * 255))
         return palette.token(token, token_mode, fmt)
 
-    return TOKEN_RE.sub(sub, text)
+    return IMAGE_RE.sub(lambda _: image, TOKEN_RE.sub(sub, text))
 
 
 XDG_DEFAULTS = {
@@ -104,8 +135,9 @@ def apply_config(config, palette, config_dir, only=None, dry_run=False):
         if not source:
             raise ValueError("template %s has no input" % name)
         source = _expand_path(source, config_dir)
+        image = resolve_image(entry.get("image_command")) if entry.get("image_command") else ""
         with open(source, "r", encoding="utf-8") as f:
-            content = render(f.read(), palette, entry.get("mode"))
+            content = render(f.read(), palette, entry.get("mode"), image)
 
         outputs = entry.get("output") or entry.get("output_path") or []
         if isinstance(outputs, str):

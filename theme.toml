@@ -80,3 +80,13 @@ marker = "/* pleamar-theme-engine */"
 input = "templates/zen-browser/pleamar-userContent.css"
 output = "$XDG_CACHE_HOME/noctalia/zen-browser/pleamar-userContent.css"
 marker = "/* pleamar-theme-engine */"
+
+[templates.vscode]
+input = "templates/vscode/pleamar.json"
+output = "$HOME/.vscode/extensions/pleamar.pleamartheme-1.0.0/themes/pleamar-color-theme.json"
+marker = "// pleamar-theme-engine"
+
+[templates.pywalfox]
+input = "templates/pywalfox/pleamar.json"
+output = "$XDG_CACHE_HOME/wal/colors.json"
+image_command = "awww query --json"

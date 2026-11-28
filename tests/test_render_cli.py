@@ -46,6 +46,14 @@ class RenderTests(unittest.TestCase):
         with self.assertRaises(KeyError):
             render("x={{colors.nope.default.hex}}", self.palette)
 
+    def test_image_placeholder(self):
+        from pleamar_themes.render import resolve_image
+        self.assertEqual(render("wall={{image}}", self.palette, image="/tmp/w.jpg"),
+                         "wall=/tmp/w.jpg")
+        self.assertEqual(
+            resolve_image("printf '%s' '{\"a\":[{\"displaying\":{\"image\":\"/tmp/w.jpg\"}}]}'"),
+            "/tmp/w.jpg")
+
     def test_set_alpha_filter(self):
         out = render("x={{colors.primary.default.hex | set_alpha: 0.3}}", self.palette)
         self.assertEqual(out, "x=255,242,234,76")

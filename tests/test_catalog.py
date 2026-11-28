@@ -23,6 +23,7 @@ class CatalogTests(unittest.TestCase):
             "XDG_CONFIG_HOME": self.xdg,
             "XDG_DATA_HOME": os.path.join(root, "data"),
             "XDG_CACHE_HOME": os.path.join(root, "cache"),
+            "PLEAMAR_IMAGE_COMMAND": "printf '%s' '{\"a\":[{\"displaying\":{\"image\":\"/tmp/wall.jpg\"}}]}'",
         })
         self.env.start()
         self.addCleanup(self.env.stop)
@@ -36,7 +37,7 @@ class CatalogTests(unittest.TestCase):
     def test_shipped_catalog_renders_all_templates(self):
         config = load_config(str(ROOT / "theme.toml"))
         results = apply_config(config, self.palette, str(ROOT))
-        self.assertEqual(len(results), 16)
+        self.assertEqual(len(results), 18)
         self.assertTrue(all(r["status"] == "written" for r in results), results)
 
         kitty = Path(self.xdg, "kitty", "themes", "pleamar.conf").read_text()
