@@ -3,6 +3,6 @@ description = "Drive app colour themes from Vitreus's palette"
 author      = "Pleamar Themes contributors"
 version     = "0.1.0"
 vitreus_api = 1
-repo        = "pleamar-themes/pleamar-themes"
+repo        = "XimoCP/pleamar-themes"
 license     = "MIT"
 scene       = "addon.plm"

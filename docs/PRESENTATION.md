@@ -36,7 +36,7 @@ Body:
 > marker; GIMP (`gimp.css`) and Steam (`colors/matugen.css`) are the two files an
 > app loads by name, so those two are taken over explicitly.
 >
-> Repo: <REPO_URL>
+> Repo: https://github.com/XimoCP/pleamar-themes
 >
 > Would you be open to bundling it under `addons/pleamar-themes/` with a pinned
 > entry in `bundled.toml`? I can send the PR with the folder, the pin, the lint
@@ -90,7 +90,7 @@ Body:
 ## Publish checklist
 
 1. Create the public repository (MIT, no push yet).
-2. Replace `<REPO_URL>` in this file and in `addon.toml`.
+2. Replace `https://github.com/XimoCP/pleamar-themes` in this file and in `addon.toml`.
 3. Push the branch and tag `v0.1.0`.
 4. Open the issue in `natepayn3/Vitreus` with the draft above.
 5. After a positive reply, fork Vitreus, add `addons/pleamar-themes/` plus the
