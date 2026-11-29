@@ -1,5 +1,8 @@
 # Pleamar Themes — presentation pack
 
+Published: repository https://github.com/XimoCP/pleamar-themes (tag `v0.1.0`),
+proposal issue https://github.com/natepayn3/Vitreus/issues/80.
+
 Everything needed to propose the add-on to Vitreus. Nothing here is published
 automatically: pushing, creating the repository and opening the issue/PR are
 separate, explicit decisions.
