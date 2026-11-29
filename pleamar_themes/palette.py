@@ -14,7 +14,7 @@ Both are expanded into one deterministic token namespace with
 import json
 import re
 
-from .colors import desaturate, format_color, hex_to_rgb, mix
+from .colors import desaturate, format_color, hex_to_rgb, luminance, mix
 
 VITREUS_ROLES = (
     "ink", "faint", "mint", "mintlo", "minthi", "onmint", "tint",
@@ -82,6 +82,17 @@ def expand(raw):
         tokens["surface_variant"] = mix(neutral, "#ffffff", 0.10)
         tokens["secondary"] = tokens.get("mint") or tokens.get("wink") or neutral
         tokens["tertiary"] = tokens.get("mintlo") or tokens.get("mint") or neutral
+
+        # On dark surfaces the text must be light. A wallpaper-derived palette
+        # can have a dark `ink` (when the wallpaper is light), so pick the
+        # lightest authored role instead of trusting its name.
+        lights = [c for c in (tokens.get("ink"), tokens.get("faint"),
+                              tokens.get("wink"), tokens.get("onmint")) if c]
+        if lights:
+            lights.sort(key=luminance)
+            tokens["on_surface"] = lights[-1]
+            tokens["on_background"] = lights[-1]
+            tokens["on_surface_variant"] = lights[-2] if len(lights) > 1 else lights[-1]
 
     surface = tokens.get("surface", tokens.get("panel"))
     background = tokens.get("background", tokens.get("deep"))

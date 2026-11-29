@@ -1,4 +1,5 @@
 import json
+import json
 import os
 import tempfile
 import tomllib
@@ -57,6 +58,15 @@ class CatalogTests(unittest.TestCase):
 
         nvim = Path(self.xdg, "nvim", "lua", "pleamar.lua").read_text()
         self.assertIn('-- pleamar-theme-engine', nvim)
+
+    def test_pywalfox_slots_have_readable_contrast(self):
+        from pleamar_themes.colors import luminance
+        config = load_config(str(ROOT / "theme.toml"))
+        apply_config(config, self.palette, str(ROOT), only=["pywalfox"])
+        data = json.loads(Path(os.environ["XDG_CACHE_HOME"], "wal", "colors.json").read_text())
+        self.assertTrue(all(v for v in data["colors"].values()), "empty slots are not allowed")
+        self.assertLess(luminance(data["colors"]["color0"]), 60)
+        self.assertGreater(luminance(data["colors"]["color15"]), 180)
 
     def test_marker_guard_preserves_foreign_file(self):
         target = Path(self.xdg, "kitty", "themes", "pleamar.conf")

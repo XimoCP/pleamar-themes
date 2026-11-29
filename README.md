@@ -62,6 +62,29 @@ Noctalia-style palettes with explicit `mSurface`/`mPrimary` keep their authored
 surfaces. The accent follows the active palette: switch Vitreus themes and the
 rendered apps change with it.
 
+## Pywalfox colour slots
+
+Pywalfox reads 16 ANSI slots from `$XDG_CACHE_HOME/wal/colors.json`. Its dark
+template maps `color0` to the browser background, `color15` to text, and
+derives `textFocus` as white. It also uses `color1` when deriving the light
+template, so that slot must always be dark.
+
+The shipped Pywalfox template fills every slot: `color0`/`color1`/`color8` are
+the dark background, `color15`/`color14` are a light text colour chosen from
+the active palette, `color3`/`color10` the primary accent, `color5`/`color13`
+the secondary accent, `color9` the error colour, and the rest are filled with
+derived roles. Empty slots are never emitted.
+
+The Pywalfox native host watches `colors.json` with inotify, so no daemon or
+Noctalia binary call is needed: an atomic replace is enough to push the new
+colours to Firefox.
+
+After changing engine code, restart the watcher so it loads the new modules:
+
+```sh
+systemctl --user restart pleamar-theme-watch.service
+```
+
 ## Template syntax
 
 ```
