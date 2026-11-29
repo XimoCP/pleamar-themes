@@ -20,8 +20,8 @@ Branch: `feature/theme-engine` (new repo `~/Proyectos/pleamar-themes`). Delivery
 
 ## Tasks
 
-- T6 — S7 — inline — done (Luau engine + add-on, 2 Lua test suites) — commit: pending — Port the engine to a Luau Vitreus add-on; remove Python and systemd.
-- T7 — S7 — inline — done — commit: pending — Migrate GIMP (gimp.css) and Steam (matugen.css) by taking ownership and disabling the competing Noctalia templates.
+- T6 — S7 — inline — done (Luau engine + add-on, 2 Lua test suites) — commit: e3fc8cb — Port the engine to a Luau Vitreus add-on; remove Python and systemd.
+- T7 — S7 — inline — done — commit: e3fc8cb — Migrate GIMP (gimp.css) and Steam (matugen.css) by taking ownership and disabling the competing Noctalia templates.
 
 - T5 — S7 — inline — done (all apps migrated; Zen has no profiles) — commit: b7d578b — Migrate all apps with active Noctalia templates: add missing templates, flip consumer pointers with backups, verify.
 - T1 — S1-S4 — inline — done (13 tests OK) — commit: 5f455dc — Core CLI: palette load, token expansion, template render, hooks, atomic idempotent writes, tests.
