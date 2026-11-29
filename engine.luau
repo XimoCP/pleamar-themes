@@ -1,0 +1,365 @@
+-- Pleamar theme engine: colours, palette tokens and template rendering.
+-- Pure Lua/Luau: no io, no os, no file system. `addon.luau` does the I/O.
+
+local M = {}
+
+local function hex_to_rgb(hex)
+    local s = tostring(hex):gsub("^#", "")
+    if #s == 3 then s = s:gsub(".", function(c) return c .. c end) end
+    if #s ~= 6 or s:find("%X") then error("not a hex colour: " .. tostring(hex)) end
+    return tonumber(s:sub(1, 2), 16) / 255,
+           tonumber(s:sub(3, 4), 16) / 255,
+           tonumber(s:sub(5, 6), 16) / 255
+end
+
+-- Python-style round (half to even), so both engines agree byte for byte.
+local function round(x)
+    local f = math.floor(x)
+    local diff = x - f
+    if diff > 0.5 then return f + 1 end
+    if diff < 0.5 then return f end
+    return (f % 2 == 0) and f or f + 1
+end
+
+local function channel(x)
+    x = math.max(0, math.min(1, x))
+    return round(x * 255)
+end
+
+local function rgb_to_hex(r, g, b)
+    return string.format("#%02x%02x%02x", channel(r), channel(g), channel(b))
+end
+
+local function mix(first, second, amount)
+    local ar, ag, ab = hex_to_rgb(first)
+    local br, bg, bb = hex_to_rgb(second)
+    local t = math.max(0, math.min(1, amount))
+    return rgb_to_hex(ar + (br - ar) * t, ag + (bg - ag) * t, ab + (bb - ab) * t)
+end
+
+local function rgb_to_hsl(r, g, b)
+    local max, min = math.max(r, g, b), math.min(r, g, b)
+    local l = (max + min) / 2
+    if max == min then return 0, 0, l end
+    local d = max - min
+    local s = l > 0.5 and d / (2 - max - min) or d / (max + min)
+    local h
+    if max == r then h = (g - b) / d + (g < b and 6 or 0)
+    elseif max == g then h = (b - r) / d + 2
+    else h = (r - g) / d + 4 end
+    return h / 6, s, l
+end
+
+local function hue(p, q, t)
+    if t < 0 then t = t + 1 end
+    if t > 1 then t = t - 1 end
+    if t < 1 / 6 then return p + (q - p) * 6 * t end
+    if t < 1 / 2 then return q end
+    if t < 2 / 3 then return p + (q - p) * (2 / 3 - t) * 6 end
+    return p
+end
+
+local function hsl_to_rgb(h, s, l)
+    if s == 0 then return l, l, l end
+    local q = l < 0.5 and l * (1 + s) or l + s - l * s
+    local p = 2 * l - q
+    return hue(p, q, h + 1 / 3), hue(p, q, h), hue(p, q, h - 1 / 3)
+end
+
+local function desaturate(value, saturation, max_lightness)
+    local r, g, b = hex_to_rgb(value)
+    local h = rgb_to_hsl(r, g, b)
+    local r2, g2, b2 = hsl_to_rgb(h, saturation or 0.12, max_lightness or 0.10)
+    return rgb_to_hex(r2, g2, b2)
+end
+
+local function luminance(value)
+    local r, g, b = hex_to_rgb(value)
+    return 0.2126 * r * 255 + 0.7152 * g * 255 + 0.0722 * b * 255
+end
+
+local function rgb_csv(value)
+    local r, g, b = hex_to_rgb(value)
+    return string.format("%d,%d,%d", channel(r), channel(g), channel(b))
+end
+
+local function rgb_csv_spaced(value)
+    local r, g, b = hex_to_rgb(value)
+    return string.format("%d, %d, %d", channel(r), channel(g), channel(b))
+end
+
+local function rgba(value, alpha)
+    return string.format("%s,%d", rgb_csv(value), alpha or 255)
+end
+
+local function hsl_text(value)
+    local r, g, b = hex_to_rgb(value)
+    local h, s, l = rgb_to_hsl(r, g, b)
+    return string.format("%d,%d%%,%d%%", round(h * 360), round(s * 100), round(l * 100))
+end
+
+local function format_color(value, fmt)
+    fmt = fmt or "hex"
+    if fmt == "hex" then return value:lower() end
+    if fmt == "hex_stripped" then return value:lower():gsub("^#", "") end
+    if fmt == "rgb" then return rgb_csv(value) end
+    if fmt == "rgb_csv" then return rgb_csv_spaced(value) end
+    if fmt == "rgba" then return rgba(value, 255) end
+    if fmt == "hsl" then return hsl_text(value) end
+    if fmt == "hsla" then return hsl_text(value) .. ",1" end
+    local r, g, b = hex_to_rgb(value)
+    local h, s, l = rgb_to_hsl(r, g, b)
+    if fmt == "red" then return tostring(channel(r)) end
+    if fmt == "green" then return tostring(channel(g)) end
+    if fmt == "blue" then return tostring(channel(b)) end
+    if fmt == "alpha" then return "255" end
+    if fmt == "hue" then return tostring(round(h * 360)) end
+    if fmt == "saturation" then return tostring(round(s * 100)) end
+    if fmt == "lightness" then return tostring(round(l * 100)) end
+    error("unknown colour format: " .. tostring(fmt))
+end
+
+local function snake(name)
+    local out = tostring(name):gsub("(%u)", function(c) return "_" .. c:lower() end)
+    out = out:gsub("^_", "")
+    out = out:gsub("^m_", "")
+    return out
+end
+
+local ALIASES = {
+    background = "deep", surface = "panel", surface_variant = "tint",
+    on_surface = "ink", on_surface_variant = "faint",
+    primary = "mint", on_primary = "onmint",
+    primary_container = "mintlo", on_primary_container = "minthi",
+    secondary = "wink", on_secondary = "onmint",
+    tertiary = "alert", on_tertiary = "onmint",
+    error = "alert", on_error = "onmint",
+    outline = "off", shadow = "deep", hover = "mintlo", on_hover = "onmint",
+}
+
+local function expand(raw)
+    local flat = raw.deep ~= nil and raw.panel ~= nil
+    local tokens = {}
+    for key, value in pairs(raw) do
+        if key ~= "terminal" and type(value) == "string" then
+            local ok = pcall(hex_to_rgb, value)
+            if ok then tokens[snake(key)] = value:lower() end
+        end
+    end
+    for target, source in pairs(ALIASES) do
+        if tokens[target] == nil and tokens[source] ~= nil then tokens[target] = tokens[source] end
+    end
+
+    if flat and tokens.deep then
+        local neutral = desaturate(tokens.deep, 0.12, 0.10)
+        tokens.background = neutral
+        tokens.surface = mix(neutral, "#ffffff", 0.05)
+        tokens.surface_variant = mix(neutral, "#ffffff", 0.10)
+        tokens.secondary = tokens.mint or tokens.wink or neutral
+        tokens.tertiary = tokens.mintlo or tokens.mint or neutral
+        local lights = {}
+        for _, role in ipairs({ "ink", "faint", "wink", "onmint" }) do
+            if tokens[role] then lights[#lights + 1] = tokens[role] end
+        end
+        table.sort(lights, function(a, b) return luminance(a) < luminance(b) end)
+        if #lights > 0 then
+            tokens.on_surface = lights[#lights]
+            tokens.on_background = lights[#lights]
+            tokens.on_surface_variant = lights[#lights - 1] or lights[#lights]
+        end
+    end
+
+    local surface = tokens.surface or tokens.panel
+    local background = tokens.background or tokens.deep
+    local outline = tokens.outline or tokens.off
+    local on_surface = tokens.on_surface or tokens.ink
+    if surface and background then
+        tokens.surface_container = tokens.surface_container or mix(surface, background, 0.25)
+        tokens.surface_container_low = tokens.surface_container_low or mix(surface, background, 0.12)
+        tokens.surface_container_high = tokens.surface_container_high or mix(surface, tokens.mintlo or surface, 0.12)
+        tokens.surface_container_highest = tokens.surface_container_highest or mix(surface, tokens.mintlo or surface, 0.25)
+    end
+    if outline and background then
+        tokens.outline_variant = tokens.outline_variant or mix(outline, background, 0.5)
+    end
+
+    for _, role in ipairs({ "primary", "secondary", "tertiary", "error" }) do
+        local colour = tokens[role]
+        if colour and background then
+            tokens[role .. "_fixed_dim"] = tokens[role .. "_fixed_dim"] or mix(colour, background, 0.15)
+            tokens[role .. "_container"] = tokens[role .. "_container"] or mix(colour, background, 0.75)
+            tokens["on_" .. role .. "_container"] = tokens["on_" .. role .. "_container"]
+                or tokens["on_" .. role] or on_surface
+        end
+    end
+    if tokens.secondary then
+        tokens.secondary_fixed = tokens.secondary_fixed or mix(tokens.secondary, surface or background, 0.1)
+        tokens.secondary_fixed_dim = tokens.secondary_fixed_dim or mix(tokens.secondary, background or surface, 0.15)
+    end
+    if on_surface then tokens.on_background = tokens.on_background or on_surface end
+    if surface and tokens.primary then
+        tokens.surface_bright = tokens.surface_bright or mix(surface, tokens.primary, 0.05)
+    end
+    if surface and background then
+        tokens.surface_container_lowest = tokens.surface_container_lowest or mix(surface, background, 0.4)
+    end
+
+    local term = raw.terminal
+    if type(term) == "table" then
+        for key, value in pairs(term) do
+            if type(value) == "string" then
+                tokens["terminal_" .. snake(key)] = value:lower()
+            elseif type(value) == "table" then
+                for name, colour in pairs(value) do
+                    if type(colour) == "string" then
+                        tokens["terminal_" .. snake(key) .. "_" .. snake(name)] = colour:lower()
+                    end
+                end
+            end
+        end
+    end
+
+    local defaults = {
+        terminal_background = background,
+        terminal_foreground = on_surface,
+        terminal_cursor = tokens.primary,
+        terminal_cursor_text = tokens.on_primary,
+        terminal_selection_bg = tokens.surface_container_highest,
+        terminal_selection_fg = tokens.on_surface_variant,
+        terminal_normal_black = background,
+        terminal_normal_red = tokens.error,
+        terminal_normal_green = tokens.hover,
+        terminal_normal_yellow = tokens.primary_container,
+        terminal_normal_blue = outline,
+        terminal_normal_magenta = tokens.tertiary,
+        terminal_normal_cyan = tokens.secondary,
+        terminal_normal_white = tokens.on_surface_variant,
+    }
+    for name, value in pairs(defaults) do
+        if value and tokens[name] == nil then tokens[name] = value end
+    end
+    local normals = {}
+    for name in pairs(tokens) do
+        if name:match("^terminal_normal_") then normals[#normals + 1] = name end
+    end
+    for _, name in ipairs(normals) do
+        local suffix = name:match("^terminal_normal_(.+)$")
+        local bright = "terminal_bright_" .. suffix
+        if tokens[bright] == nil then tokens[bright] = mix(tokens[name], on_surface or "#ffffff", 0.35) end
+    end
+    return tokens
+end
+
+local Palette = {}
+Palette.__index = Palette
+
+function Palette.new(data, mode)
+    local variants = {}
+    if data.dark or data.light then
+        if data.dark then variants.dark = expand(data.dark) end
+        if data.light then variants.light = expand(data.light) end
+        if not variants.dark then variants.dark = variants.light end
+        if not variants.light then variants.light = variants.dark end
+    else
+        variants.dark = expand(data)
+        variants.light = expand(data)
+    end
+    local active = variants[mode or "dark"] and (mode or "dark") or "dark"
+    return setmetatable({ variants = variants, active = active }, Palette)
+end
+
+function Palette:token(name, mode, fmt)
+    local resolved = (mode == nil or mode == "default") and self.active or mode
+    local variant = self.variants[resolved] or self.variants[self.active] or self.variants.dark
+    local value = variant[name]
+    if not value then error("unknown colour token: " .. tostring(name)) end
+    return format_color(value, fmt)
+end
+
+function Palette:tokens(mode)
+    local resolved = (mode == nil or mode == "default") and self.active or mode
+    local copy = {}
+    for key, value in pairs(self.variants[resolved] or self.variants[self.active]) do copy[key] = value end
+    return copy
+end
+
+local function render(text, palette, mode, image)
+    local active = mode or palette.active
+    local function pick(token, token_mode, fmt)
+        if token_mode == "default" then token_mode = active end
+        return palette:token(token, token_mode, fmt)
+    end
+    text = text:gsub("{{%s*colors%.([%w_]+)%.([%w_]+)%.([%w_]+)%s*|%s*set_alpha:%s*([%d%.]+)%s*}}",
+        function(token, token_mode, _fmt, alpha)
+            return rgba(pick(token, token_mode, "hex"), round(tonumber(alpha) * 255))
+        end)
+    text = text:gsub("{{%s*colors%.([%w_]+)%.([%w_]+)%.([%w_]+)%s*}}",
+        function(token, token_mode, fmt) return pick(token, token_mode, fmt) end)
+    text = text:gsub("{{%s*image%s*}}", image or "")
+    return text
+end
+
+local XDG = {
+    XDG_CONFIG_HOME = { ".config" },
+    XDG_DATA_HOME = { ".local", "share" },
+    XDG_CACHE_HOME = { ".cache" },
+    XDG_STATE_HOME = { ".local", "state" },
+}
+
+local function join(parts, from)
+    local out = from or ""
+    for i = (from and 1 or 0) + 0, #parts do
+        if parts[i] then out = out .. (out ~= "" and "/" or "") .. parts[i] end
+    end
+    return out
+end
+
+local function expand_path(value, env, config_dir)
+    env = env or {}
+    local home = env.HOME or ""
+    for key, parts in pairs(XDG) do
+        local default = home .. "/" .. table.concat(parts, "/")
+        local actual = env[key] or default
+        value = value:gsub("%${" .. key .. "}", actual)
+        value = value:gsub("%$" .. key, actual)
+    end
+    value = value:gsub("%${HOME}", home):gsub("%$HOME", home):gsub("^~", home)
+    value = value:gsub("{{config_dir}}", config_dir or "")
+    if value:sub(1, 1) ~= "/" then value = (config_dir or ".") .. "/" .. value end
+    value = value:gsub("//+", "/")
+    return value
+end
+
+-- Nothing is written here: the caller gets one plan per template and does the I/O.
+function M.plan(catalog, templates, palette, opts)
+    opts = opts or {}
+    local out = {}
+    for _, entry in ipairs(catalog) do
+        local text = templates[entry.input]
+        if not text then error("no template for " .. tostring(entry.input)) end
+        local content = render(text, palette, entry.mode or opts.mode, opts.image)
+        local outputs = entry.output
+        if type(outputs) == "string" then outputs = { outputs } end
+        local paths = {}
+        for _, path in ipairs(outputs) do paths[#paths + 1] = expand_path(path, opts.env, opts.config_dir) end
+        out[#out + 1] = {
+            id = entry.id, outputs = paths, content = content,
+            marker = entry.marker, force = entry.force or false,
+        }
+    end
+    return out
+end
+
+M.hex_to_rgb = hex_to_rgb
+M.rgb_to_hex = rgb_to_hex
+M.mix = mix
+M.desaturate = desaturate
+M.luminance = luminance
+M.format_color = format_color
+M.snake = snake
+M.expand = expand
+M.Palette = Palette
+M.render = render
+M.expand_path = expand_path
+
+return M

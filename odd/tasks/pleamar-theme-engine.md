@@ -1,6 +1,6 @@
 # Pleamar Theme Engine — standalone renderer + reusable Pleamar library
 
-Branch: `feature/theme-engine` (new repo `~/Proyectos/pleamar-themes`). Delivery strategy: `single-pr` (no push or PR without explicit user decision). Runner: `python3 -m unittest discover -s tests -v`.
+Branch: `feature/theme-engine` (new repo `~/Proyectos/pleamar-themes`). Delivery strategy: `single-pr` (no push or PR without explicit user decision). Runner: `lua5.4 tests/test_engine.lua && lua5.4 tests/test_addon.lua`.
 
 ## Specs
 
@@ -20,7 +20,10 @@ Branch: `feature/theme-engine` (new repo `~/Proyectos/pleamar-themes`). Delivery
 
 ## Tasks
 
-- T5 — S7 — inline — partial (14 punteros, VS Code + Pywalfox incluidos, 26 tests OK) — commit: pending — Migrate all apps with active Noctalia templates: add missing templates, flip consumer pointers with backups, verify.
+- T6 — S7 — inline — done (Luau engine + add-on, 2 Lua test suites) — commit: pending — Port the engine to a Luau Vitreus add-on; remove Python and systemd.
+- T7 — S7 — inline — done — commit: pending — Migrate GIMP (gimp.css) and Steam (matugen.css) by taking ownership and disabling the competing Noctalia templates.
+
+- T5 — S7 — inline — done (all apps migrated; Zen has no profiles) — commit: b7d578b — Migrate all apps with active Noctalia templates: add missing templates, flip consumer pointers with backups, verify.
 - T1 — S1-S4 — inline — done (13 tests OK) — commit: 5f455dc — Core CLI: palette load, token expansion, template render, hooks, atomic idempotent writes, tests.
 - T2 — S2,S3,S5 — inline — done (16 tests OK) — commit: ea3ae8b — Starter template catalog and coexistence guards, with docs.
 - T3 — S2,S3 — inline — done (19 tests OK) — commit: 8a9dbfb — Reusable Pleamar `library Theme` + `.luau` helper module under a shared folder, with docs.
@@ -39,6 +42,8 @@ Branch: `feature/theme-engine` (new repo `~/Proyectos/pleamar-themes`). Delivery
 **L5** (constraints): Two unrelated repos have uncommitted local changes: `~/.local/share/pleamar/src/pleamar` (`src/platform/wayland.rs`) and `~/.config/pleamar/shells/vitreus` (`vitreus.plm`). Neither is edited by this feature.
 
 **L6** (verification): `python3 -m unittest discover -s tests -v` -> 22 tests OK. `pleamar --check pleamar/theme-smoke.plm` -> ok. No file in the Pleamar core or Vitreus checkout was modified; no application include pointer was changed.
+
+**L16** (Luau port and final migrations, 2026-11-29): Ported the engine to a Vitreus add-on and removed Python. Final shape: `addon.plm`/`addon.luau` (scene + logic), `engine.luau` (pure colours/palette/render), `catalog.luau`, `templates/` + generated `templates.luau`, `tools/build_templates.lua`, two Lua test suites, MIT LICENSE, CI. Verified `pleamar --check addon.plm: ok` and `vitreus-sync-addons lint .` clean. Installed the add-on at ~/.config/pleamar/vitreus-addons/pleamar-themes, enabled it, and confirmed it writes on theme changes (kitty mtimes changed at 09:26:09 and 09:26:12 with theme_pick). Removed the systemd watcher and ~/.config/pleamar-themes. GIMP now writes ~/.config/GIMP/3.2/gimp.css and Steam writes .../colors/matugen.css with force=true; removed Noctalia's gimp/steam from community_ids. Pywalfox has a dark color0 and light color15. Python, theme.toml and the systemd unit are gone from the repo.
 
 **L15** (correction, 2026-11-29): GIMP is installed natively: `/usr/bin/gimp`, `gimp 3.2.8-2.1` from cachyos-extra-v3; no Flatpak. The earlier claim that it was absent was wrong: it was inferred only from missing `~/.config/GIMP` and `~/.var/app/org.gimp.GIMP` before either existed, without checking the binary/package. The catalog currently writes `$XDG_CONFIG_HOME/GIMP/3.2/pleamar.css`, which GIMP does not load: GIMP auto-loads `~/.config/GIMP/3.2/gimp.css`, the same file Noctalia writes. A real migration therefore means writing `gimp.css` and disabling Noctalia's `gimp` community template, like Pywalfox. Pending the user's go-ahead because GIMP had been deferred.
 
