@@ -17,7 +17,7 @@ says which apps it may touch and which variant they get.
 - No changes to `vitreus.luau`, `install.sh`, the palette writer or the core.
 - The palette arrives as facts; no file watcher, no daemon, no Python.
 - The scene declares its permissions: `files`, `files.write`, `env`,
-  `run: mkdir, cp, mv, cat, rm, ls, awww, pkill`.
+  `run: mkdir, cp, mv, cat, rm, ls, date, awww, pywalfox`.
 - `pleamar --check pleamarthemes.plm` is clean and `vitreus-sync-addons lint .`
   passes.
 
@@ -79,8 +79,9 @@ Body:
 > **README**
 >
 > A table per app: the file it writes, what to set once, and whether it changes
-> live. btop reloads by itself (the add-on sends it `SIGUSR1`; `pkill -USR1 -x
-> btop` is the only `pkill` it runs), and Pywalfox is told which of its modes to
+> live. None of them reloads by itself except Pywalfox (its host watches the
+> file); btop is told nothing, because `SIGUSR1` reloads its config and not its
+> colour theme — checked against 1.4.0. Pywalfox is told which of its modes to
 > use (`pywalfox light` / `pywalfox dark`) so Firefox follows the panel's choice.
 >
 > **`templates.luau`**

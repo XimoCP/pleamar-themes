@@ -11,7 +11,7 @@ return {
     { id = "kitty", app = "kitty", input = "kitty/pleamar", file = "templates/kitty/pleamar.conf", output = "$XDG_CONFIG_HOME/kitty/themes/pleamar.conf", marker = "# pleamar-theme-engine" },
     { id = "strata", app = "strata", input = "strata/pleamar", file = "templates/strata/pleamar.toml", output = "$XDG_CONFIG_HOME/strata/themes/pleamar.toml", marker = "# pleamar-theme-engine" },
     { id = "neovim", app = "neovim", input = "neovim/pleamar", file = "templates/neovim/pleamar.lua", output = "$XDG_CONFIG_HOME/nvim/lua/pleamar.lua", marker = "-- pleamar-theme-engine" },
-    { id = "btop", app = "btop", input = "btop/pleamar", file = "templates/btop/pleamar.theme", output = "$XDG_CONFIG_HOME/btop/themes/pleamar.theme", marker = "# pleamar-theme-engine", reload = "btop" },
+    { id = "btop", app = "btop", input = "btop/pleamar", file = "templates/btop/pleamar.theme", output = "$XDG_CONFIG_HOME/btop/themes/pleamar.theme", marker = "# pleamar-theme-engine" },
     { id = "kcolorscheme", app = "kdeqt", input = "kde/pleamar", file = "templates/kde/pleamar.colors", output = "$XDG_DATA_HOME/color-schemes/pleamar.colors", marker = "# pleamar-theme-engine" },
     { id = "qt", app = "kdeqt", input = "qt/pleamar", file = "templates/qt/pleamar.conf", output = { "$XDG_CONFIG_HOME/qt5ct/colors/pleamar.conf", "$XDG_CONFIG_HOME/qt6ct/colors/pleamar.conf" }, marker = "# pleamar-theme-engine" },
     { id = "opencode", app = "opencode", input = "opencode/pleamar", file = "templates/opencode/pleamar.json", output = "$XDG_CONFIG_HOME/opencode/themes/pleamar.json", marker = "pleamar-theme-engine" },

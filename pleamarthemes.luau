@@ -298,17 +298,10 @@ local function apply()
                         env = ENV, config_dir = DATA, image = image,
                         enabled = settings, detect = found,
                     })
-                    local reload_btop, reload_pywalfox = false, nil
+                    local reload_pywalfox = nil
                     for _, item in ipairs(plan) do
                         write_item(item)
-                        if item.reload == "btop" then reload_btop = true end
                         if item.reload == "pywalfox" then reload_pywalfox = palette.active end
-                    end
-                    if reload_btop then
-                        -- btop re-reads its theme on SIGUSR1, so an open one follows.
-                        enqueue(function(step)
-                            run("pkill", { "-USR1", "-x", "btop" }, function() step() end)
-                        end)
                     end
                     if reload_pywalfox then
                         -- Pywalfox's own light/dark switch, so Firefox follows this mode

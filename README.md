@@ -10,9 +10,9 @@ fastfetch, umbriel, Pywalfox (Firefox), GIMP, Steam and Zen's CSS.
 
 ![btop drawing with the palette](docs/apps.png)
 
-btop is one of the targets that change while it runs: the add-on writes its
-theme and sends it `SIGUSR1`, so an open one follows the shell. Most others read
-their file when they start — the table below says which is which.
+Every target reads its file when the app starts, so a theme change reaches an
+open window only where the app watches the file itself (Pywalfox's host does).
+The table below says, per app, whether it follows live.
 
 ## How it works
 
@@ -69,7 +69,7 @@ reload by themselves.
 | --- | --- | --- | --- |
 | kitty | `~/.config/kitty/themes/pleamar.conf` | `include themes/pleamar.conf` in `kitty.conf` | No: `kitty @ set-colors` (needs remote control) or a new window |
 | Neovim | `~/.config/nvim/lua/pleamar.lua` | install [base16-colorscheme](https://github.com/RRethy/base16-nvim) and call `require("pleamar").setup()` | No: `:lua require("pleamar").setup()`, or send Neovim `SIGUSR1` |
-| btop | `~/.config/btop/themes/pleamar.theme` | `color_theme = "pleamar"` in `btop.conf` | Yes: the add-on sends `SIGUSR1` to an open btop |
+| btop | `~/.config/btop/themes/pleamar.theme` | `color_theme = "pleamar"` in `btop.conf` | No: btop reads its theme when it starts, `SIGUSR1` only reloads its config |
 | fastfetch | `~/.config/fastfetch/themes/pleamar.jsonc` | nothing: fastfetch draws with the terminal's colours; load the file with `--load-config` only if you want the logo colours | Yes, through the terminal |
 | oh-my-posh | `~/.config/oh-my-posh/pleamar-palette.json` | reference it as your theme's palette | No: new prompt |
 | opencode | `~/.config/opencode/themes/pleamar.json` | pick **Pleamar** in `/theme`, or `"theme": "pleamar"` in `opencode.json` | No: restart |
@@ -147,13 +147,14 @@ file is the same text.
 
 ## Permissions
 
-`addon.plm` declares the `pal_*` facts and the permissions:
+`pleamarthemes.plm` declares the `pal_*` facts and the permissions:
 
 - services: `files`, `files.write` (settings in the data folder), `env` (HOME and
   the XDG folders).
 - `run`: `mkdir`, `cp`, `mv`, `cat`, `rm` (atomic writes and restoring
-  originals), `ls` (finding GIMP, Steam and Zen), `awww` (the wallpaper path for
-  Pywalfox), `pkill` (only `-USR1 -x btop`, so an open btop re-reads its theme).
+  originals), `ls` (finding GIMP, Steam and Zen), `date` (the hour, for Auto),
+  `awww` (the wallpaper path for Pywalfox) and `pywalfox` (its light/dark
+  switch).
 
 ## Tests
 
