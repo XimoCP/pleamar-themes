@@ -8,7 +8,13 @@ fastfetch, umbriel, Pywalfox (Firefox), GIMP, Steam and Zen's CSS.
 
 ## In use
 
-![btop drawing with the palette](docs/apps.png)
+| Milkbox, light | Milkbox with the apps forced dark | A dark theme |
+| --- | --- | --- |
+| ![Milkbox in light](docs/theme-light.jpg) | ![Milkbox with Dark picked](docs/theme-milkbox-dark.jpg) | ![A dark theme](docs/theme-dark.jpg) |
+
+The middle one is the panel's **Dark** on a light shell: the bar and the panel
+keep Milkbox, the apps around them go dark. The third is a dark shell theme with
+everything following it.
 
 Every target reads its file when the app starts, so a theme change reaches an
 open window only where the app watches the file itself (Pywalfox's host does).
