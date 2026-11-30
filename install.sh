@@ -6,12 +6,25 @@ set -euo pipefail
 src="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 dest="${XDG_CONFIG_HOME:-$HOME/.config}/pleamar/vitreus-addons/pleamar-themes"
 
+files=(addon.toml pleamarthemes.plm pleamarthemes.luau engine.luau catalog.luau
+       apps.luau templates.luau addon-palette.plm addon-pencil.plm icon.svg
+       LICENSE README.md)
+
 mkdir -p "$dest"
-for file in addon.toml addon.plm addon.luau engine.luau catalog.luau \
-            templates.luau addon-palette.plm addon-pencil.plm LICENSE README.md; do
+# A renamed file must not stay behind: the folder is exactly this list.
+for existing in "$dest"/*; do
+    [ -e "$existing" ] || continue
+    name="$(basename "$existing")"
+    keep=0
+    for file in "${files[@]}"; do
+        if [ "$file" = "$name" ]; then keep=1; break; fi
+    done
+    if [ "$keep" = 0 ]; then rm -rf "$existing"; fi
+done
+for file in "${files[@]}"; do
     cp "$src/$file" "$dest/$file"
 done
 
 printf 'Installed in %s\n' "$dest"
 printf 'Enable it in Vitreus: Settings > Add-ons > Pleamar Themes.\n'
-printf 'Then it follows every theme change without a restart.\n'
+printf 'Its icon on the add-on pill opens the panel with one switch per app.\n'

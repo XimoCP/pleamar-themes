@@ -1,8 +1,15 @@
 name        = "Pleamar Themes"
 description = "Drive app colour themes from Vitreus's palette"
 author      = "Pleamar Themes contributors"
-version     = "0.1.0"
+version     = "0.2.0"
 vitreus_api = 1
 repo        = "XimoCP/pleamar-themes"
 license     = "MIT"
-scene       = "addon.plm"
+scene       = "pleamarthemes.plm"
+icon        = "icon.svg"
+
+# A panel out of the pill: one switch per app, and the button that puts back the
+# files GIMP, Steam and Pywalfox had before the add-on took them over.
+[drawer]
+width  = 560
+height = 380

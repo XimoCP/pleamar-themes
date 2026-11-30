@@ -34,6 +34,25 @@ eq("error", p:token("error"), "#ebc3b7")
 eq("terminal_background", p:token("terminal_background"), "#161b1d")
 eq("terminal_bright_red", p:token("terminal_bright_red"), "#eed6ce")
 
+-- light themes: a bright tint means the shell is light, so the apps are too
+local paper = {
+    ink = "#3b3631", faint = "#857b6c", mint = "#6a90c9", mintlo = "#4f76b0",
+    minthi = "#a9c1e6", onmint = "#fffaf0", tint = "#efe4cd", panel = "#f6eedd",
+    deep = "#5a4d3d", off = "#d9cbae", alert = "#d9594f",
+}
+eq("detect dark", E.detect_mode(fixture), "dark")
+eq("detect light", E.detect_mode(paper), "light")
+local light = E.Palette.new(paper)
+eq("light active", light.active, "light")
+eq("light background is light", E.luminance(light:token("background")) > 220, true)
+eq("light surface is lighter", E.luminance(light:token("surface")) > E.luminance(light:token("background")), true)
+eq("light text is dark", E.luminance(light:token("on_surface")) < 90, true)
+eq("light terminal background", E.luminance(light:token("terminal_background")) > 220, true)
+eq("light accent kept", light:token("primary"), "#6a90c9")
+eq("light theme type", E.render('"type": "{{theme_type}}"', light), '"type": "light"')
+eq("light ui theme", E.render('"uiTheme": "{{ui_theme}}"', light), '"uiTheme": "vs"')
+eq("dark theme type", E.render('"type": "{{theme_type}}"', p), '"type": "dark"')
+
 -- rendering
 eq("render default", E.render("bg={{colors.background.default.hex}}", p), "bg=#161b1d")
 eq("render dark", E.render("x={{colors.primary.dark.hex}}", p), "x=#fff2ea")
@@ -55,6 +74,29 @@ local plan = E.plan(
 eq("plan count", #plan, 1)
 eq("plan content", plan[1].content, "v=#fff2ea")
 eq("plan output", plan[1].outputs[1], "/home/u/.cache/demo/pleamar.conf")
+eq("plan app defaults to id", plan[1].app, "demo")
+eq("plan takeover off", plan[1].takeover, false)
+
+-- an app that is off is left out; an app whose target was not found too
+local entries = {
+    { id = "on", app = "on", input = "t", output = "$HOME/on.conf", marker = "m" },
+    { id = "off", app = "off", input = "t", output = "$HOME/off.conf", marker = "m" },
+    { id = "gimp", app = "gimp", input = "t", output = "$HOME/GIMP/{{gimp_version}}/gimp.css", marker = "m", detect = "gimp_version", takeover = true },
+}
+local mixed = E.plan(entries, { t = "{{gimp_version}}" }, p, {
+    env = env, config_dir = "/cfg",
+    enabled = { on = true, off = false, gimp = true },
+    detect = { gimp_version = "3.2" },
+})
+eq("plan filters off apps", #mixed, 2)
+eq("plan detects the version in the path", mixed[2].outputs[1], "/home/u/GIMP/3.2/gimp.css")
+eq("plan substitutes detected text", mixed[2].content, "3.2")
+eq("plan marks the takeover", mixed[2].takeover, true)
+eq("plan skips undetected targets", #E.plan(entries, { t = "" }, p, {
+    env = env, config_dir = "/cfg", enabled = { on = true, off = true, gimp = true }, detect = {},
+}), 2)
+
+eq("parse_lines", table.concat(E.parse_lines("  a \n\nb\r\n"), "|"), "a|b")
 
 if failures > 0 then
     print(string.format("%d failure(s)", failures))

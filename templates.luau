@@ -29,52 +29,6 @@ selection_foreground {{colors.on_surface_variant.default.hex}}
 active_border_color {{colors.primary.default.hex}}
 inactive_border_color {{colors.outline_variant.default.hex}}
 ]==],
-    ["gtk/pleamar"] = [==[
-/* pleamar-theme-engine */
-@define-color pleamar_bg {{colors.background.default.hex}};
-@define-color pleamar_surface {{colors.surface.default.hex}};
-@define-color pleamar_surface_high {{colors.surface_container_high.default.hex}};
-@define-color pleamar_fg {{colors.on_surface.default.hex}};
-@define-color pleamar_fg_muted {{colors.on_surface_variant.default.hex}};
-@define-color pleamar_primary {{colors.primary.default.hex}};
-@define-color pleamar_on_primary {{colors.on_primary.default.hex}};
-@define-color pleamar_error {{colors.error.default.hex}};
-@define-color pleamar_border {{colors.outline_variant.default.hex}};
-
-window, button, entry, menubar, headerbar {
-    background-color: @pleamar_surface;
-    color: @pleamar_fg;
-    border-color: @pleamar_border;
-}
-
-button:checked, row:selected, .suggested-action {
-    background-color: @pleamar_primary;
-    color: @pleamar_on_primary;
-}
-]==],
-    ["gtk/pleamar"] = [==[
-/* pleamar-theme-engine */
-@define-color pleamar_bg {{colors.background.default.hex}};
-@define-color pleamar_surface {{colors.surface.default.hex}};
-@define-color pleamar_surface_high {{colors.surface_container_high.default.hex}};
-@define-color pleamar_fg {{colors.on_surface.default.hex}};
-@define-color pleamar_fg_muted {{colors.on_surface_variant.default.hex}};
-@define-color pleamar_primary {{colors.primary.default.hex}};
-@define-color pleamar_on_primary {{colors.on_primary.default.hex}};
-@define-color pleamar_error {{colors.error.default.hex}};
-@define-color pleamar_border {{colors.outline_variant.default.hex}};
-
-window, button, entry, menubar, headerbar {
-    background-color: @pleamar_surface;
-    color: @pleamar_fg;
-    border-color: @pleamar_border;
-}
-
-button:checked, row:selected, .suggested-action {
-    background-color: @pleamar_primary;
-    color: @pleamar_on_primary;
-}
-]==],
     ["strata/pleamar"] = [==[
 # pleamar-theme-engine
 name = "Pleamar"
@@ -95,10 +49,17 @@ syntax_preprocessor = "{{colors.terminal_normal_blue.default.hex}}"
 ]==],
     ["neovim/pleamar"] = [==[
 -- pleamar-theme-engine
- local M = {}
+-- Load it with require("pleamar").setup() (or `colorscheme pleamar`).
+-- It needs the base16-colorscheme plugin: https://github.com/RRethy/base16-nvim
+local M = {}
 
 function M.setup()
-  require('base16-colorscheme').setup({
+  local ok, base16 = pcall(require, "base16-colorscheme")
+  if not ok then
+    vim.notify("Pleamar: install base16-colorscheme to use this theme", vim.log.levels.WARN)
+    return
+  end
+  base16.setup({
     base00 = '{{colors.surface.default.hex}}',
     base01 = '{{colors.surface_container.default.hex}}',
     base02 = '{{colors.surface_container_high.default.hex}}',
@@ -146,23 +107,16 @@ function M.setup()
   hi('MiniPickMatchRanges',       { fg = '{{colors.primary.default.hex}}',             bold = true })
 end
 
--- Register a signal handler for SIGUSR1 (matugen updates).
--- The handler re-requires this module, which re-runs the code below, so the
--- previous handle is stopped first; otherwise handlers double on every signal.
-if _G.__matugen_signal then
-  _G.__matugen_signal:stop()
-  _G.__matugen_signal:close()
+-- Re-apply the colours when something sends Neovim SIGUSR1 (the add-on does
+-- not: SIGUSR1 ends a Neovim that never loaded this file). The previous handle
+-- is stopped first, or handlers would double on every reload.
+if _G.__pleamar_signal then
+  _G.__pleamar_signal:stop()
+  _G.__pleamar_signal:close()
 end
-
 local signal = vim.uv.new_signal()
-_G.__matugen_signal = signal
-signal:start(
-  'sigusr1',
-  vim.schedule_wrap(function()
-    package.loaded['matugen'] = nil
-    require('matugen').setup()
-  end)
-)
+_G.__pleamar_signal = signal
+signal:start("sigusr1", vim.schedule_wrap(function() M.setup() end))
 
 return M
 ]==],
@@ -693,207 +647,6 @@ minimize_glyph_hover = "#{{colors.on_secondary.default.hex_stripped}}FF"
 match.is_scratchpad = true
 border_color_focused = "#{{colors.tertiary.default.hex_stripped}}FF"
 border_color_unfocused = "#{{colors.tertiary_container.default.hex_stripped}}FF"
-]==],
-    ["gimp/pleamar"] = [==[
-/* pleamar-theme-engine */
-@define-color fg-color               {{colors.on_surface.default.hex}};
-@define-color bg-color               {{colors.surface.default.hex}};
-@define-color border-color           {{colors.outline.default.hex}};
-@define-color dimmed-fg-color        {{colors.on_surface_variant.default.hex}};
-@define-color disabled-fg-color      {{colors.outline_variant.default.hex}};
-@define-color disabled-button-color  {{colors.surface_container_low.default.hex}};
-@define-color hover-color            {{colors.surface_container_high.default.hex}};
-@define-color widget-bg-color        {{colors.surface_container.default.hex}};
-@define-color selected-color         {{colors.primary.default.hex}};
-@define-color extreme-bg-color       {{colors.surface_container_low.default.hex}};
-@define-color extreme-selected-color {{colors.primary.default.hex}};
-@define-color strong-border-color    {{colors.outline.default.hex}};
-@define-color stronger-border-color  {{colors.outline.default.hex}};
-@define-color edge-border-color      {{colors.outline_variant.default.hex}};
-@define-color scrollbar-slider-color {{colors.outline.default.hex}};
-@define-color scrollbar-trough-color {{colors.surface_container.default.hex}};
-@define-color ruler-color            {{colors.outline_variant.default.rgba | set_alpha: 0.3}};
-
-/* Standard GTK/Adwaita variable names, not GIMP's own. Some widgets
-   (confirmed: the Preferences page title bar, per GIMP's own source
-   comment admitting it "doesn't have any more specific way to style it")
-   fall back to these instead of GIMP's custom palette above. Without
-   this they'd stay unthemed since the system gtk.css never loads inside
-   a Flatpak sandbox. */
-@define-color theme_bg_color            {{colors.surface.default.hex}};
-@define-color theme_fg_color            {{colors.on_surface.default.hex}};
-@define-color theme_base_color          {{colors.surface_container.default.hex}};
-@define-color theme_text_color          {{colors.on_surface.default.hex}};
-@define-color theme_selected_bg_color   {{colors.primary.default.hex}};
-@define-color theme_selected_fg_color   {{colors.on_primary.default.hex}};
-@define-color borders                   {{colors.outline.default.hex}};
-
-/* Most of GIMP's UI reuses selected-color/extreme-selected-color as a full
-   background fill for selection/hover/checked states. Left as bright
-   Noctalia yellow, that fill makes GIMP's own default (light) icon
-   rendering invisible on several widgets, confirmed live and not fixable
-   by recoloring the icon directly (tried extensively: direct color
-   targeting, wildcard inheritance, -gtk-icon-shadow; `filter` isn't even
-   a valid GTK3 CSS property at all, confirmed via a real parse error).
-
-   Real prior art settles this cleanly: community GIMP dark+accent themes
-   (e.g. github.com/bunnywaffle/GIMP-3-Themes, "Black Green Glow") never
-   use a bright accent as a full selection fill either, only as a thin
-   border stripe on top of a still-dark background. Applying that same
-   pattern here: every selector below keeps a dark, subtle background
-   (hover-color) and gets the yellow as a left border accent instead. No
-   per-widget icon or text color override is needed this way, since GIMP's
-   own default text/icon rendering already works fine against a dark
-   background, that's the entire point.
-
-   Uses box-shadow, not a real border: GIMP's own common.css already
-   renders a bottom accent bar this way in several places (e.g. `menubar >
-   menuitem:hover { box-shadow: inset 0 -3px @stronger-border-color; }`),
-   and stronger-border-color is mapped to Noctalia's outline role (a
-   blue-purple tone) elsewhere in this file, which is exactly the stray
-   blue bar seen live alongside an earlier version of this fix that used a
-   real `border` property instead: two separate indicators stacking, not
-   one. Matching GIMP's own mechanism here replaces that blue bar outright
-   instead of adding a second one next to it.
-
-   One deliberate exception, kept as a full yellow fill instead (below):
-   toolbox tool selection. Confirmed working with a full fill plus a dark
-   icon override, and that's the preferred look there specifically. The
-   Preferences category sidebar is a GtkTreeView (confirmed by its expander
-   chevrons), matched by `.view:selected` below, not a GtkListBox `list
-   row`, so it stays with this box-shadow treatment; pulling it out into a
-   full-fill override was tried and also recolored the page's title-bar
-   header the same way (both fall back to the same GTK theme variables),
-   which looked wrong, so left as-is. */
-.view:selected,
-.view row:selected,
-menuitem *:hover,
-popover list row:selected,
-combobox button:hover,
-notebook header button:hover,
-notebook header tabs tab:checked,
-GimpDeviceStatus widget:selected,
-GimpDeviceStatus widget:selected box,
-button:checked,
-button.titlebutton:hover,
-spinbutton button:hover {
-  background-color: {{colors.surface_container_high.default.hex}};
-  background-image: none;
-  color: {{colors.on_surface.default.hex}};
-  border-width: 0;
-  box-shadow: inset 0 -3px {{colors.primary.default.hex}};
-}
-
-/* Full yellow fill for the toolbox, matching selected-color's real value
-   (unchanged from GIMP's own base rule, no override needed for the
-   background itself). Text/icon color need the explicit dark override
-   GIMP's own CSS never provides. The small corner triangle marking a tool
-   group (e.g. on the Paintbrush/Pencil/Airbrush group) stays whatever
-   color GIMP draws it: confirmed no dedicated icon asset exists for it
-   anywhere in GIMP's own icon set, so it's a fixed-color overlay drawn
-   directly in GIMP's C code, not a themeable CSS node. */
-toolbutton button.flat:hover,
-toolbutton button.flat:checked,
-toolbutton button.flat:checked:hover {
-  color: {{colors.on_primary.default.hex}};
-}
-toolbutton button.flat:checked image,
-toolbutton button.flat:checked icon {
-  color: {{colors.on_primary.default.hex}};
-}
-
-/* GIMP's own theme has no general rule for GtkPopoverMenu backgrounds
-   (only narrow button/list-row styling), so context menus fall through
-   to GTK's stock light default without this. */
-popover, popover contents, popover.menu, popover.background {
-  background-color: @bg-color;
-  color: @fg-color;
-}
-popover modelbutton, popover menuitem {
-  color: @fg-color;
-}
-popover modelbutton:hover, popover menuitem:hover {
-  background-color: @extreme-bg-color;
-}
-]==],
-    ["steam/pleamar"] = [==[
-/* pleamar-theme-engine */
-:root {
-    --theme-color: "Pleamar";
-    --hue-rotate: 220deg;
-    --md-sys-color-alert: {{colors.alert.default.rgb}};
-    --md-sys-color-background: {{colors.background.default.rgb}};
-    --md-sys-color-deep: {{colors.deep.default.rgb}};
-    --md-sys-color-error: {{colors.error.default.rgb}};
-    --md-sys-color-error-container: {{colors.error_container.default.rgb}};
-    --md-sys-color-error-fixed-dim: {{colors.error_fixed_dim.default.rgb}};
-    --md-sys-color-faint: {{colors.faint.default.rgb}};
-    --md-sys-color-hover: {{colors.hover.default.rgb}};
-    --md-sys-color-ink: {{colors.ink.default.rgb}};
-    --md-sys-color-mint: {{colors.mint.default.rgb}};
-    --md-sys-color-minthi: {{colors.minthi.default.rgb}};
-    --md-sys-color-mintlo: {{colors.mintlo.default.rgb}};
-    --md-sys-color-off: {{colors.off.default.rgb}};
-    --md-sys-color-on-background: {{colors.on_background.default.rgb}};
-    --md-sys-color-on-error: {{colors.on_error.default.rgb}};
-    --md-sys-color-on-error-container: {{colors.on_error_container.default.rgb}};
-    --md-sys-color-on-hover: {{colors.on_hover.default.rgb}};
-    --md-sys-color-on-primary: {{colors.on_primary.default.rgb}};
-    --md-sys-color-on-primary-container: {{colors.on_primary_container.default.rgb}};
-    --md-sys-color-on-secondary: {{colors.on_secondary.default.rgb}};
-    --md-sys-color-on-secondary-container: {{colors.on_secondary_container.default.rgb}};
-    --md-sys-color-on-surface: {{colors.on_surface.default.rgb}};
-    --md-sys-color-on-surface-variant: {{colors.on_surface_variant.default.rgb}};
-    --md-sys-color-on-tertiary: {{colors.on_tertiary.default.rgb}};
-    --md-sys-color-on-tertiary-container: {{colors.on_tertiary_container.default.rgb}};
-    --md-sys-color-onmint: {{colors.onmint.default.rgb}};
-    --md-sys-color-outline: {{colors.outline.default.rgb}};
-    --md-sys-color-outline-variant: {{colors.outline_variant.default.rgb}};
-    --md-sys-color-panel: {{colors.panel.default.rgb}};
-    --md-sys-color-primary: {{colors.primary.default.rgb}};
-    --md-sys-color-primary-container: {{colors.primary_container.default.rgb}};
-    --md-sys-color-primary-fixed-dim: {{colors.primary_fixed_dim.default.rgb}};
-    --md-sys-color-secondary: {{colors.secondary.default.rgb}};
-    --md-sys-color-secondary-container: {{colors.secondary_container.default.rgb}};
-    --md-sys-color-secondary-fixed: {{colors.secondary_fixed.default.rgb}};
-    --md-sys-color-secondary-fixed-dim: {{colors.secondary_fixed_dim.default.rgb}};
-    --md-sys-color-shadow: {{colors.shadow.default.rgb}};
-    --md-sys-color-surface: {{colors.surface.default.rgb}};
-    --md-sys-color-surface-bright: {{colors.surface_bright.default.rgb}};
-    --md-sys-color-surface-container: {{colors.surface_container.default.rgb}};
-    --md-sys-color-surface-container-high: {{colors.surface_container_high.default.rgb}};
-    --md-sys-color-surface-container-highest: {{colors.surface_container_highest.default.rgb}};
-    --md-sys-color-surface-container-low: {{colors.surface_container_low.default.rgb}};
-    --md-sys-color-surface-container-lowest: {{colors.surface_container_lowest.default.rgb}};
-    --md-sys-color-surface-variant: {{colors.surface_variant.default.rgb}};
-    --md-sys-color-terminal-background: {{colors.terminal_background.default.rgb}};
-    --md-sys-color-terminal-bright-black: {{colors.terminal_bright_black.default.rgb}};
-    --md-sys-color-terminal-bright-blue: {{colors.terminal_bright_blue.default.rgb}};
-    --md-sys-color-terminal-bright-cyan: {{colors.terminal_bright_cyan.default.rgb}};
-    --md-sys-color-terminal-bright-green: {{colors.terminal_bright_green.default.rgb}};
-    --md-sys-color-terminal-bright-magenta: {{colors.terminal_bright_magenta.default.rgb}};
-    --md-sys-color-terminal-bright-red: {{colors.terminal_bright_red.default.rgb}};
-    --md-sys-color-terminal-bright-white: {{colors.terminal_bright_white.default.rgb}};
-    --md-sys-color-terminal-bright-yellow: {{colors.terminal_bright_yellow.default.rgb}};
-    --md-sys-color-terminal-cursor: {{colors.terminal_cursor.default.rgb}};
-    --md-sys-color-terminal-cursor-text: {{colors.terminal_cursor_text.default.rgb}};
-    --md-sys-color-terminal-foreground: {{colors.terminal_foreground.default.rgb}};
-    --md-sys-color-terminal-normal-black: {{colors.terminal_normal_black.default.rgb}};
-    --md-sys-color-terminal-normal-blue: {{colors.terminal_normal_blue.default.rgb}};
-    --md-sys-color-terminal-normal-cyan: {{colors.terminal_normal_cyan.default.rgb}};
-    --md-sys-color-terminal-normal-green: {{colors.terminal_normal_green.default.rgb}};
-    --md-sys-color-terminal-normal-magenta: {{colors.terminal_normal_magenta.default.rgb}};
-    --md-sys-color-terminal-normal-red: {{colors.terminal_normal_red.default.rgb}};
-    --md-sys-color-terminal-normal-white: {{colors.terminal_normal_white.default.rgb}};
-    --md-sys-color-terminal-normal-yellow: {{colors.terminal_normal_yellow.default.rgb}};
-    --md-sys-color-terminal-selection-bg: {{colors.terminal_selection_bg.default.rgb}};
-    --md-sys-color-terminal-selection-fg: {{colors.terminal_selection_fg.default.rgb}};
-    --md-sys-color-tertiary: {{colors.tertiary.default.rgb}};
-    --md-sys-color-tertiary-container: {{colors.tertiary_container.default.rgb}};
-    --md-sys-color-tertiary-fixed-dim: {{colors.tertiary_fixed_dim.default.rgb}};
-    --md-sys-color-tint: {{colors.tint.default.rgb}};
-    --md-sys-color-wink: {{colors.wink.default.rgb}};
-}
 ]==],
     ["zen-browser/pleamar-userChrome"] = [==[
 /* pleamar-theme-engine */
@@ -2094,10 +1847,10 @@ panel[type="autocomplete-richlistbox"],
 }
 ]==],
     ["vscode/pleamar"] = [==[
-// pleamar-theme-engine
 {
+    "__engine": "pleamar-theme-engine",
     "name": "Pleamar",
-    "type": "dark",
+    "type": "{{theme_type}}",
     "semanticHighlighting": true,
     "semanticTokenColors": {
       "enumMember": {
@@ -4083,8 +3836,236 @@ panel[type="autocomplete-richlistbox"],
     }
 }
 ]==],
+    ["vscode/manifest"] = [==[
+{
+  "__engine": "pleamar-theme-engine",
+  "name": "pleamartheme",
+  "displayName": "Pleamar",
+  "description": "Colours from the Vitreus palette, kept up to date by the Pleamar Themes add-on.",
+  "version": "1.0.0",
+  "publisher": "pleamar",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.70.0"
+  },
+  "categories": [
+    "Themes"
+  ],
+  "contributes": {
+    "themes": [
+      {
+        "label": "Pleamar",
+        "uiTheme": "{{ui_theme}}",
+        "path": "./themes/pleamar-color-theme.json"
+      }
+    ]
+  }
+}
+]==],
+    ["gimp/pleamar"] = [==[
+/* pleamar-theme-engine */
+@define-color fg-color               {{colors.on_surface.default.hex}};
+@define-color bg-color               {{colors.surface.default.hex}};
+@define-color border-color           {{colors.outline.default.hex}};
+@define-color dimmed-fg-color        {{colors.on_surface_variant.default.hex}};
+@define-color disabled-fg-color      {{colors.outline_variant.default.hex}};
+@define-color disabled-button-color  {{colors.surface_container_low.default.hex}};
+@define-color hover-color            {{colors.surface_container_high.default.hex}};
+@define-color widget-bg-color        {{colors.surface_container.default.hex}};
+@define-color selected-color         {{colors.primary.default.hex}};
+@define-color extreme-bg-color       {{colors.surface_container_low.default.hex}};
+@define-color extreme-selected-color {{colors.primary.default.hex}};
+@define-color strong-border-color    {{colors.outline.default.hex}};
+@define-color stronger-border-color  {{colors.outline.default.hex}};
+@define-color edge-border-color      {{colors.outline_variant.default.hex}};
+@define-color scrollbar-slider-color {{colors.outline.default.hex}};
+@define-color scrollbar-trough-color {{colors.surface_container.default.hex}};
+@define-color ruler-color            {{colors.outline_variant.default.rgba | set_alpha: 0.3}};
+
+/* Standard GTK/Adwaita variable names, not GIMP's own. Some widgets
+   (confirmed: the Preferences page title bar, per GIMP's own source
+   comment admitting it "doesn't have any more specific way to style it")
+   fall back to these instead of GIMP's custom palette above. Without
+   this they'd stay unthemed since the system gtk.css never loads inside
+   a Flatpak sandbox. */
+@define-color theme_bg_color            {{colors.surface.default.hex}};
+@define-color theme_fg_color            {{colors.on_surface.default.hex}};
+@define-color theme_base_color          {{colors.surface_container.default.hex}};
+@define-color theme_text_color          {{colors.on_surface.default.hex}};
+@define-color theme_selected_bg_color   {{colors.primary.default.hex}};
+@define-color theme_selected_fg_color   {{colors.on_primary.default.hex}};
+@define-color borders                   {{colors.outline.default.hex}};
+
+/* Most of GIMP's UI reuses selected-color/extreme-selected-color as a full
+   background fill for selection/hover/checked states. Left as bright
+   Noctalia yellow, that fill makes GIMP's own default (light) icon
+   rendering invisible on several widgets, confirmed live and not fixable
+   by recoloring the icon directly (tried extensively: direct color
+   targeting, wildcard inheritance, -gtk-icon-shadow; `filter` isn't even
+   a valid GTK3 CSS property at all, confirmed via a real parse error).
+
+   Real prior art settles this cleanly: community GIMP dark+accent themes
+   (e.g. github.com/bunnywaffle/GIMP-3-Themes, "Black Green Glow") never
+   use a bright accent as a full selection fill either, only as a thin
+   border stripe on top of a still-dark background. Applying that same
+   pattern here: every selector below keeps a dark, subtle background
+   (hover-color) and gets the yellow as a left border accent instead. No
+   per-widget icon or text color override is needed this way, since GIMP's
+   own default text/icon rendering already works fine against a dark
+   background, that's the entire point.
+
+   Uses box-shadow, not a real border: GIMP's own common.css already
+   renders a bottom accent bar this way in several places (e.g. `menubar >
+   menuitem:hover { box-shadow: inset 0 -3px @stronger-border-color; }`),
+   and stronger-border-color is mapped to Noctalia's outline role (a
+   blue-purple tone) elsewhere in this file, which is exactly the stray
+   blue bar seen live alongside an earlier version of this fix that used a
+   real `border` property instead: two separate indicators stacking, not
+   one. Matching GIMP's own mechanism here replaces that blue bar outright
+   instead of adding a second one next to it.
+
+   One deliberate exception, kept as a full yellow fill instead (below):
+   toolbox tool selection. Confirmed working with a full fill plus a dark
+   icon override, and that's the preferred look there specifically. The
+   Preferences category sidebar is a GtkTreeView (confirmed by its expander
+   chevrons), matched by `.view:selected` below, not a GtkListBox `list
+   row`, so it stays with this box-shadow treatment; pulling it out into a
+   full-fill override was tried and also recolored the page's title-bar
+   header the same way (both fall back to the same GTK theme variables),
+   which looked wrong, so left as-is. */
+.view:selected,
+.view row:selected,
+menuitem *:hover,
+popover list row:selected,
+combobox button:hover,
+notebook header button:hover,
+notebook header tabs tab:checked,
+GimpDeviceStatus widget:selected,
+GimpDeviceStatus widget:selected box,
+button:checked,
+button.titlebutton:hover,
+spinbutton button:hover {
+  background-color: {{colors.surface_container_high.default.hex}};
+  background-image: none;
+  color: {{colors.on_surface.default.hex}};
+  border-width: 0;
+  box-shadow: inset 0 -3px {{colors.primary.default.hex}};
+}
+
+/* Full yellow fill for the toolbox, matching selected-color's real value
+   (unchanged from GIMP's own base rule, no override needed for the
+   background itself). Text/icon color need the explicit dark override
+   GIMP's own CSS never provides. The small corner triangle marking a tool
+   group (e.g. on the Paintbrush/Pencil/Airbrush group) stays whatever
+   color GIMP draws it: confirmed no dedicated icon asset exists for it
+   anywhere in GIMP's own icon set, so it's a fixed-color overlay drawn
+   directly in GIMP's C code, not a themeable CSS node. */
+toolbutton button.flat:hover,
+toolbutton button.flat:checked,
+toolbutton button.flat:checked:hover {
+  color: {{colors.on_primary.default.hex}};
+}
+toolbutton button.flat:checked image,
+toolbutton button.flat:checked icon {
+  color: {{colors.on_primary.default.hex}};
+}
+
+/* GIMP's own theme has no general rule for GtkPopoverMenu backgrounds
+   (only narrow button/list-row styling), so context menus fall through
+   to GTK's stock light default without this. */
+popover, popover contents, popover.menu, popover.background {
+  background-color: @bg-color;
+  color: @fg-color;
+}
+popover modelbutton, popover menuitem {
+  color: @fg-color;
+}
+popover modelbutton:hover, popover menuitem:hover {
+  background-color: @extreme-bg-color;
+}
+]==],
+    ["steam/pleamar"] = [==[
+/* pleamar-theme-engine */
+:root {
+    --theme-color: "Pleamar";
+    --hue-rotate: 220deg;
+    --md-sys-color-alert: {{colors.alert.default.rgb}};
+    --md-sys-color-background: {{colors.background.default.rgb}};
+    --md-sys-color-deep: {{colors.deep.default.rgb}};
+    --md-sys-color-error: {{colors.error.default.rgb}};
+    --md-sys-color-error-container: {{colors.error_container.default.rgb}};
+    --md-sys-color-error-fixed-dim: {{colors.error_fixed_dim.default.rgb}};
+    --md-sys-color-faint: {{colors.faint.default.rgb}};
+    --md-sys-color-hover: {{colors.hover.default.rgb}};
+    --md-sys-color-ink: {{colors.ink.default.rgb}};
+    --md-sys-color-mint: {{colors.mint.default.rgb}};
+    --md-sys-color-minthi: {{colors.minthi.default.rgb}};
+    --md-sys-color-mintlo: {{colors.mintlo.default.rgb}};
+    --md-sys-color-off: {{colors.off.default.rgb}};
+    --md-sys-color-on-background: {{colors.on_background.default.rgb}};
+    --md-sys-color-on-error: {{colors.on_error.default.rgb}};
+    --md-sys-color-on-error-container: {{colors.on_error_container.default.rgb}};
+    --md-sys-color-on-hover: {{colors.on_hover.default.rgb}};
+    --md-sys-color-on-primary: {{colors.on_primary.default.rgb}};
+    --md-sys-color-on-primary-container: {{colors.on_primary_container.default.rgb}};
+    --md-sys-color-on-secondary: {{colors.on_secondary.default.rgb}};
+    --md-sys-color-on-secondary-container: {{colors.on_secondary_container.default.rgb}};
+    --md-sys-color-on-surface: {{colors.on_surface.default.rgb}};
+    --md-sys-color-on-surface-variant: {{colors.on_surface_variant.default.rgb}};
+    --md-sys-color-on-tertiary: {{colors.on_tertiary.default.rgb}};
+    --md-sys-color-on-tertiary-container: {{colors.on_tertiary_container.default.rgb}};
+    --md-sys-color-onmint: {{colors.onmint.default.rgb}};
+    --md-sys-color-outline: {{colors.outline.default.rgb}};
+    --md-sys-color-outline-variant: {{colors.outline_variant.default.rgb}};
+    --md-sys-color-panel: {{colors.panel.default.rgb}};
+    --md-sys-color-primary: {{colors.primary.default.rgb}};
+    --md-sys-color-primary-container: {{colors.primary_container.default.rgb}};
+    --md-sys-color-primary-fixed-dim: {{colors.primary_fixed_dim.default.rgb}};
+    --md-sys-color-secondary: {{colors.secondary.default.rgb}};
+    --md-sys-color-secondary-container: {{colors.secondary_container.default.rgb}};
+    --md-sys-color-secondary-fixed: {{colors.secondary_fixed.default.rgb}};
+    --md-sys-color-secondary-fixed-dim: {{colors.secondary_fixed_dim.default.rgb}};
+    --md-sys-color-shadow: {{colors.shadow.default.rgb}};
+    --md-sys-color-surface: {{colors.surface.default.rgb}};
+    --md-sys-color-surface-bright: {{colors.surface_bright.default.rgb}};
+    --md-sys-color-surface-container: {{colors.surface_container.default.rgb}};
+    --md-sys-color-surface-container-high: {{colors.surface_container_high.default.rgb}};
+    --md-sys-color-surface-container-highest: {{colors.surface_container_highest.default.rgb}};
+    --md-sys-color-surface-container-low: {{colors.surface_container_low.default.rgb}};
+    --md-sys-color-surface-container-lowest: {{colors.surface_container_lowest.default.rgb}};
+    --md-sys-color-surface-variant: {{colors.surface_variant.default.rgb}};
+    --md-sys-color-terminal-background: {{colors.terminal_background.default.rgb}};
+    --md-sys-color-terminal-bright-black: {{colors.terminal_bright_black.default.rgb}};
+    --md-sys-color-terminal-bright-blue: {{colors.terminal_bright_blue.default.rgb}};
+    --md-sys-color-terminal-bright-cyan: {{colors.terminal_bright_cyan.default.rgb}};
+    --md-sys-color-terminal-bright-green: {{colors.terminal_bright_green.default.rgb}};
+    --md-sys-color-terminal-bright-magenta: {{colors.terminal_bright_magenta.default.rgb}};
+    --md-sys-color-terminal-bright-red: {{colors.terminal_bright_red.default.rgb}};
+    --md-sys-color-terminal-bright-white: {{colors.terminal_bright_white.default.rgb}};
+    --md-sys-color-terminal-bright-yellow: {{colors.terminal_bright_yellow.default.rgb}};
+    --md-sys-color-terminal-cursor: {{colors.terminal_cursor.default.rgb}};
+    --md-sys-color-terminal-cursor-text: {{colors.terminal_cursor_text.default.rgb}};
+    --md-sys-color-terminal-foreground: {{colors.terminal_foreground.default.rgb}};
+    --md-sys-color-terminal-normal-black: {{colors.terminal_normal_black.default.rgb}};
+    --md-sys-color-terminal-normal-blue: {{colors.terminal_normal_blue.default.rgb}};
+    --md-sys-color-terminal-normal-cyan: {{colors.terminal_normal_cyan.default.rgb}};
+    --md-sys-color-terminal-normal-green: {{colors.terminal_normal_green.default.rgb}};
+    --md-sys-color-terminal-normal-magenta: {{colors.terminal_normal_magenta.default.rgb}};
+    --md-sys-color-terminal-normal-red: {{colors.terminal_normal_red.default.rgb}};
+    --md-sys-color-terminal-normal-white: {{colors.terminal_normal_white.default.rgb}};
+    --md-sys-color-terminal-normal-yellow: {{colors.terminal_normal_yellow.default.rgb}};
+    --md-sys-color-terminal-selection-bg: {{colors.terminal_selection_bg.default.rgb}};
+    --md-sys-color-terminal-selection-fg: {{colors.terminal_selection_fg.default.rgb}};
+    --md-sys-color-tertiary: {{colors.tertiary.default.rgb}};
+    --md-sys-color-tertiary-container: {{colors.tertiary_container.default.rgb}};
+    --md-sys-color-tertiary-fixed-dim: {{colors.tertiary_fixed_dim.default.rgb}};
+    --md-sys-color-tint: {{colors.tint.default.rgb}};
+    --md-sys-color-wink: {{colors.wink.default.rgb}};
+}
+]==],
     ["pywalfox/pleamar"] = [==[
 {
+  "__engine": "pleamar-theme-engine",
   "wallpaper": "{{image}}",
   "alpha": "100",
   "colors": {

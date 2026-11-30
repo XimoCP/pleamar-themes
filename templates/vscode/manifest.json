@@ -1,0 +1,24 @@
+{
+  "__engine": "pleamar-theme-engine",
+  "name": "pleamartheme",
+  "displayName": "Pleamar",
+  "description": "Colours from the Vitreus palette, kept up to date by the Pleamar Themes add-on.",
+  "version": "1.0.0",
+  "publisher": "pleamar",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.70.0"
+  },
+  "categories": [
+    "Themes"
+  ],
+  "contributes": {
+    "themes": [
+      {
+        "label": "Pleamar",
+        "uiTheme": "{{ui_theme}}",
+        "path": "./themes/pleamar-color-theme.json"
+      }
+    ]
+  }
+}

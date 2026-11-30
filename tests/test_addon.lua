@@ -1,4 +1,4 @@
--- Integration test for addon.luau with fake Pleamar APIs.
+-- Integration test for pleamarthemes.luau with fake Pleamar APIs: the defaults.
 -- Run with: lua5.4 tests/test_addon.lua
 local E = dofile("engine.luau")
 
@@ -8,6 +8,7 @@ os.execute("mkdir -p '" .. root .. "'")
 local home = root .. "/home"
 local data = root .. "/data"
 local xdg = home .. "/.config"
+local cache = home .. "/.cache"
 
 local function shq(s) return "'" .. tostring(s):gsub("'", "'\\''") .. "'" end
 local function write(path, text)
@@ -35,56 +36,78 @@ for role, hex in pairs(fixture) do
     fact["pal_" .. role .. "_g"] = g
     fact["pal_" .. role .. "_b"] = b
 end
+text = {}
 
-local function env(name)
-    if name == "HOME" then return home end
-    return nil
-end
-
+local store = {}
 sys = {
-    ask = function(what, arg)
-        if what == "env" then return env(arg) end
+    ask = function(what, arg, fmt)
+        if what == "env" then
+            local env = {
+                HOME = home, XDG_CONFIG_HOME = xdg,
+                XDG_CACHE_HOME = cache, XDG_DATA_HOME = home .. "/.local/share",
+                XDG_STATE_HOME = home .. "/.local/state",
+            }
+            return env[arg]
+        end
         if what == "files.folder" then return data end
+        if what == "files.read" then
+            if store[arg] == nil then error("no file " .. tostring(arg)) end
+            return store[arg]
+        end
         error("unexpected ask: " .. tostring(what))
     end,
-    call = function(what, name, text)
+    call = function(what, name, value)
         assert(what == "files.write")
-        write(data .. "/" .. name, text)
+        if type(value) == "table" then store[name] = value
+        else write(data .. "/" .. name, value) end
     end,
 }
 
+local listings = {
+    [xdg .. "/GIMP"] = "3.2\n",
+    [home .. "/.steam/steam/steamui/skins"] = "Material-Theme\n",
+}
+
 run = function(program, args, cb)
-    local out = ""
-    local code = 0
+    local out, code = "", 0
     if program == "mkdir" then
-        code = os.execute("mkdir -p " .. shq(args[2])) and 0 or 1
-        code = (code == true or code == 0) and 0 or 1
+        os.execute("mkdir -p " .. shq(args[2]))
     elseif program == "cp" then
-        code = os.execute("cp " .. shq(args[1]) .. " " .. shq(args[2]))
-        code = (code == true or code == 0) and 0 or 1
+        code = os.execute("cp " .. shq(args[1]) .. " " .. shq(args[2])) and 0 or 1
+        code = code == true and 0 or code
     elseif program == "mv" then
-        code = os.execute("mv " .. shq(args[1]) .. " " .. shq(args[2]))
-        code = (code == true or code == 0) and 0 or 1
+        code = os.execute("mv " .. shq(args[1]) .. " " .. shq(args[2])) and 0 or 1
+        code = code == true and 0 or code
+    elseif program == "rm" then
+        os.execute("rm -f " .. shq(args[2]))
     elseif program == "cat" then
-        out = read(args[1]) or ""
-        code = out ~= "" and 0 or 1
+        local f = io.open(args[1], "r")
+        if f then out = f:read("*a") or ""; f:close(); code = 0 else out = ""; code = 1 end
+    elseif program == "ls" then
+        if listings[args[1]] then out = listings[args[1]] else code = 1 end
     elseif program == "awww" then
         out = "image: /tmp/wall.jpg\n"
+    elseif program == "pkill" then
+        code = 0
     else
         error("unexpected run: " .. tostring(program))
     end
     if cb then cb(out, code) end
 end
 
-on = function() end
+local handlers = {}
+on = function(name, fn) handlers[name] = fn end
 after = function(_, fn) fn() end
 require = function(name) return dofile(name .. ".luau") end
 
--- foreign files: kitty must be preserved, gimp must be replaced (force)
+-- Foreign files the add-on must not touch without a switch: kitty has no
+-- marker, GIMP and Pywalfox are off by default.
 write(xdg .. "/kitty/themes/pleamar.conf", "foreign kitty\n")
 write(xdg .. "/GIMP/3.2/gimp.css", "foreign gimp\n")
+write(home .. "/.steam/steam/steamui/skins/Material-Theme/css/main/colors/matugen.css", "foreign steam\n")
+write(cache .. "/wal/colors.json", '{"special": {"background": "#123456"}}\n')
 
-dofile("addon.luau")
+dofile("pleamarthemes.luau")
 
 local failures = 0
 local function check(what, cond)
@@ -92,21 +115,28 @@ local function check(what, cond)
 end
 
 check("kitty marker guard", read(xdg .. "/kitty/themes/pleamar.conf") == "foreign kitty\n")
-check("gtk written", (read(xdg .. "/gtk-3.0/pleamar.css") or ""):find("pleamar-theme-engine", 1, true) ~= nil)
-check("gimp force", (read(xdg .. "/GIMP/3.2/gimp.css") or ""):find("pleamar-theme-engine", 1, true) ~= nil)
-check("steam force", (read(home .. "/.steam/steam/steamui/skins/Material-Theme/css/main/colors/matugen.css") or ""):find("pleamar-theme-engine", 1, true) ~= nil)
-local py = read(home .. "/.cache/wal/colors.json")
-check("pywalfox written", py ~= nil)
-if py then
-    local bg = py:match('"color0":%s*"([^"]+)"')
-    local fg = py:match('"color15":%s*"([^"]+)"')
-    check("pywalfox dark bg", bg and E.luminance(bg) < 60)
-    check("pywalfox light text", fg and E.luminance(fg) > 180)
-end
-check("vscode theme", (read(home .. "/.vscode/extensions/pleamar.pleamartheme-1.0.0/themes/pleamar-color-theme.json") or ""):find('"name": "Pleamar"', 1, true) ~= nil)
+check("neovim written", (read(xdg .. "/nvim/lua/pleamar.lua") or ""):find("pleamar-theme-engine", 1, true) ~= nil)
+check("btop written", (read(xdg .. "/btop/themes/pleamar.theme") or ""):find("pleamar-theme-engine", 1, true) ~= nil)
+check("gimp off, original kept", read(xdg .. "/GIMP/3.2/gimp.css") == "foreign gimp\n")
+check("gimp off, no backup", read(xdg .. "/GIMP/3.2/gimp.css.pleamar-orig") == nil)
+check("steam off, original kept", read(home .. "/.steam/steam/steamui/skins/Material-Theme/css/main/colors/matugen.css") == "foreign steam\n")
+check("pywalfox off, pywal kept", read(cache .. "/wal/colors.json") == '{"special": {"background": "#123456"}}\n')
+check("gtk no longer written", read(xdg .. "/gtk-3.0/pleamar.css") == nil)
+check("vscode theme", (read(home .. "/.vscode/extensions/pleamar.pleamartheme-1.0.0/themes/pleamar-color-theme.json") or ""):find('"__engine"', 1, true) ~= nil)
+check("vscode manifest", (read(home .. "/.vscode/extensions/pleamar.pleamartheme-1.0.0/package.json") or ""):find('"uiTheme": "vs-dark"', 1, true) ~= nil)
+check("vscode manifest path", (read(home .. "/.vscode/extensions/pleamar.pleamartheme-1.0.0/package.json") or ""):find("./themes/pleamar-color-theme.json", 1, true) ~= nil)
+check("no zen profile, no zen write", read(cache .. "/noctalia/zen-browser/pleamar-userChrome.css") == nil)
+check("settings written", store["settings.json"] ~= nil and store["settings.json"].apps.gimp == false)
+check("gimp fact off", fact.app_gimp == 0)
+check("kitty fact on", fact.app_kitty == 1)
+
+-- Switching an app off in the panel persists the choice and stops its writes.
+handlers["fact:app_kitty"](0)
+check("kitty switched off", store["settings.json"].apps.kitty == false)
+check("kitty file untouched after off", read(xdg .. "/kitty/themes/pleamar.conf") == "foreign kitty\n")
 
 os.execute("rm -rf " .. shq(root))
 if failures > 0 then
     print(failures .. " failure(s)"); os.exit(1)
 end
-print("addon.luau: all checks passed")
+print("pleamarthemes.luau: all checks passed")

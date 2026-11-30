@@ -1,4 +1,5 @@
 {
+  "__engine": "pleamar-theme-engine",
   "wallpaper": "{{image}}",
   "alpha": "100",
   "colors": {

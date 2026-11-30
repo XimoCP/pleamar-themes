@@ -1,0 +1,22 @@
+-- The apps this add-on can theme, in the order the panel shows them.
+-- `off = true` means it starts switched off: it takes over a file the person
+-- may have set up themselves, so it waits for a deliberate switch. The panel in
+-- pleamarthemes.plm draws the same list by hand (a scene cannot read this file).
+
+return {
+    { id = "kitty", label = "kitty" },
+    { id = "neovim", label = "Neovim" },
+    { id = "btop", label = "btop" },
+    { id = "fastfetch", label = "fastfetch" },
+    { id = "ohmyposh", label = "oh-my-posh" },
+    { id = "opencode", label = "opencode" },
+    { id = "strata", label = "strata" },
+    { id = "umbriel", label = "umbriel" },
+    { id = "kde", label = "KDE" },
+    { id = "qt", label = "Qt 5/6" },
+    { id = "zen", label = "Zen" },
+    { id = "vscode", label = "VS Code" },
+    { id = "gimp", label = "GIMP", off = true },
+    { id = "steam", label = "Steam", off = true },
+    { id = "pywalfox", label = "Pywalfox", off = true },
+}

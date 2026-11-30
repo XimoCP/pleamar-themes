@@ -1,0 +1,320 @@
+-- Pleamar Themes: turn Vitreus's palette (pushed as pal_* facts) into app themes.
+-- A Vitreus add-on scene, supervised by vitreus-keep: no Python, no daemon.
+--
+-- Every write is a takeover of a file, so nothing is written blind:
+--   * a file the add-on wrote carries its marker and is replaced;
+--   * a file it did not write is left alone, unless the entry says `takeover`,
+--     and then the original is copied to `<file>.pleamar-orig` once;
+--   * the panel's "Restore originals" puts those copies back (Vitreus stops the
+--     scene when the switch goes off, so it cannot run code at that moment).
+
+local E = require("engine")
+local catalog = require("catalog")
+local templates = require("templates")
+local apps = require("apps")
+
+local ROLES = {
+    "ink", "faint", "mint", "mintlo", "minthi", "onmint",
+    "tint", "panel", "deep", "off", "alert",
+}
+
+local ENV = { HOME = sys.ask("env", "HOME") or "" }
+for _, name in ipairs({ "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME" }) do
+    ENV[name] = sys.ask("env", name)
+end
+local CONFIG = ENV.XDG_CONFIG_HOME or (ENV.HOME .. "/.config")
+local DATA = sys.ask("files.folder") or "."
+
+-- ── the queue: one program at a time, so writes never race ───────────────────
+local queue, busy = {}, false
+local function next_task()
+    local task = table.remove(queue, 1)
+    if not task then busy = false; return end
+    busy = true
+    task(function() next_task() end)
+end
+local function enqueue(task)
+    queue[#queue + 1] = task
+    if not busy then next_task() end
+end
+
+local function dirname(path)
+    return path:match("^(.*)/[^/]*$") or "."
+end
+
+-- ── what the person chose, kept in the add-on's own data folder ─────────────
+local function default_settings()
+    local out = {}
+    for _, app in ipairs(apps) do out[app.id] = not app.off end
+    return out
+end
+
+local settings = default_settings()
+local ok_saved, saved = pcall(sys.ask, "files.read", "settings.json", "json")
+if ok_saved and type(saved) == "table" and type(saved.apps) == "table" then
+    for _, app in ipairs(apps) do
+        if type(saved.apps[app.id]) == "boolean" then settings[app.id] = saved.apps[app.id] end
+    end
+end
+for _, app in ipairs(apps) do
+    fact["app_" .. app.id] = settings[app.id] and 1 or 0
+end
+
+local function save_settings()
+    pcall(sys.call, "files.write", "settings.json", { apps = settings })
+end
+save_settings()      -- (the file is created on first start, so the choices are visible)
+
+-- ── the palette ─────────────────────────────────────────────────────────────
+local function build_palette()
+    local raw = {}
+    for _, role in ipairs(ROLES) do
+        local r = fact["pal_" .. role .. "_r"]
+        local g = fact["pal_" .. role .. "_g"]
+        local b = fact["pal_" .. role .. "_b"]
+        if r and g and b then raw[role] = E.rgb_to_hex(r, g, b) end
+    end
+    if raw.tint and raw.ink then
+        raw.wink = E.luminance(raw.tint) > 0.45 * 255 and "#f7f4fb" or raw.ink
+    end
+    return raw
+end
+
+-- ── finding what is installed ───────────────────────────────────────────────
+-- GIMP keeps its user files under ~/.config/GIMP/<version>/, and which versions
+-- exist depends on what the person installed: read the folder, never guess.
+local function find_gimp_version(done)
+    run("ls", { CONFIG .. "/GIMP" }, function(out, code)
+        if code ~= 0 then done(nil); return end
+        local best, best_score
+        for _, name in ipairs(E.parse_lines(out)) do
+            local major, minor = name:match("^(%d+)%.(%d+)$")
+            if major then
+                local score = tonumber(major) * 1000 + tonumber(minor)
+                if not best_score or score > best_score then best, best_score = name, score end
+            end
+        end
+        done(best)
+    end)
+end
+
+-- Steam's Material skin lives inside Steam's own folder; only take it over when
+-- the skin is actually installed.
+local function find_steam_skin(done)
+    run("ls", { ENV.HOME .. "/.steam/steam/steamui/skins" }, function(out, code)
+        if code ~= 0 then done(nil); return end
+        for _, name in ipairs(E.parse_lines(out)) do
+            if name == "Material-Theme" then done("Material-Theme"); return end
+        end
+        done(nil)
+    end)
+end
+
+-- Zen keeps Firefox's layout: ~/.zen/<profile>/ with prefs.js inside. Write the
+-- CSS into that profile's chrome/ folder, where Zen reads it.
+local function find_zen_profile(done)
+    local roots = { ENV.HOME .. "/.zen", CONFIG .. "/zen" }
+    local r = 0
+    local function next_root()
+        r = r + 1
+        local root = roots[r]
+        if not root then done(nil); return end
+        run("ls", { root }, function(out, code)
+            if code ~= 0 then next_root(); return end
+            local names = E.parse_lines(out)
+            local i = 0
+            local function next_profile()
+                i = i + 1
+                local name = names[i]
+                if not name then next_root(); return end
+                local profile = root .. "/" .. name
+                run("ls", { profile }, function(pout, pcode)
+                    if pcode == 0 then
+                        for _, entry in ipairs(E.parse_lines(pout)) do
+                            if entry == "prefs.js" then done(profile); return end
+                        end
+                    end
+                    next_profile()
+                end)
+            end
+            next_profile()
+        end)
+    end
+    next_root()
+end
+
+local function detect(done)
+    find_gimp_version(function(version)
+        find_steam_skin(function(skin)
+            find_zen_profile(function(profile)
+                done({
+                    gimp_version = version,
+                    steam_skin = skin,
+                    zen_profile = profile,
+                })
+            end)
+        end)
+    end)
+end
+
+-- ── writing ────────────────────────────────────────────────────────────────
+-- Write one file atomically (a temporary name, then mv), but only after asking
+-- what is there: a foreign file is never replaced without a backup.
+local function write_target(item, target, done)
+    run("mkdir", { "-p", dirname(target) }, function()
+        run("cat", { target }, function(existing, code)
+            local present = code == 0
+            local ours = present and item.marker and existing:find(item.marker, 1, true) ~= nil
+
+            local function put()
+                local name = item.id .. ".tmp"
+                if not pcall(sys.call, "files.write", name, item.content) then done(); return end
+                run("cp", { DATA .. "/" .. name, target .. ".pleamar-tmp" }, function(_, cpcode)
+                    if cpcode ~= 0 then done(); return end
+                    run("mv", { target .. ".pleamar-tmp", target }, function() done() end)
+                end)
+            end
+
+            if not present or ours then put(); return end
+            if not item.takeover then done(); return end
+            local backup = target .. ".pleamar-orig"
+            run("cat", { backup }, function(_, bcode)
+                if bcode == 0 then put(); return end          -- the original is already safe
+                run("cp", { target, backup }, function() put() end)
+            end)
+        end)
+    end)
+end
+
+local function write_item(item)
+    for _, target in ipairs(item.outputs) do
+        enqueue(function(done) write_target(item, target, done) end)
+    end
+end
+
+-- Put every original back: the copy first, and where there was none, remove the
+-- file only if it is the add-on's own.
+local function restore_plan(plan, done)
+    local todo = {}
+    for _, item in ipairs(plan) do
+        if item.takeover then
+            for _, target in ipairs(item.outputs) do
+                todo[#todo + 1] = { target = target, marker = item.marker }
+            end
+        end
+    end
+    local i = 0
+    local function step()
+        i = i + 1
+        local job = todo[i]
+        if not job then done(); return end
+        local backup = job.target .. ".pleamar-orig"
+        run("cat", { backup }, function(_, code)
+            if code == 0 then
+                run("mv", { backup, job.target }, step)
+                return
+            end
+            run("cat", { job.target }, function(existing, tcode)
+                if tcode == 0 and job.marker and existing:find(job.marker, 1, true) then
+                    run("rm", { "-f", job.target }, step)
+                else
+                    step()
+                end
+            end)
+        end)
+    end
+    step()
+end
+
+-- ── applying ───────────────────────────────────────────────────────────────
+local generation = 0
+
+local function apply()
+    generation = generation + 1
+    local mine = generation
+    local raw = build_palette()
+    if not raw.ink then return end
+    local palette = E.Palette.new(raw)
+    enqueue(function(next)
+        run("awww", { "query" }, function(out)
+            if mine ~= generation then next(); return end
+            local image = out:match("image:%s*(%S+)") or ""
+            detect(function(found)
+                if mine ~= generation then next(); return end
+                local plan = E.plan(catalog, templates, palette, {
+                    env = ENV, config_dir = DATA, image = image,
+                    enabled = settings, detect = found,
+                })
+                local reload = false
+                for _, item in ipairs(plan) do
+                    write_item(item)
+                    if item.reload == "btop" then reload = true end
+                end
+                if reload then
+                    -- btop re-reads its theme on SIGUSR1, so an open one follows.
+                    enqueue(function(step)
+                        run("pkill", { "-USR1", "-x", "btop" }, function() step() end)
+                    end)
+                end
+                next()
+            end)
+        end)
+    end)
+end
+
+local function schedule()
+    generation = generation + 1
+    local mine = generation
+    after(250, function() if mine == generation then apply() end end)
+end
+
+-- ── the panel ──────────────────────────────────────────────────────────────
+-- Which copy of the scene is on the panel's monitor: the one whose
+-- `screen.K.name` is the name the shell sent (`slot_mon`). Without this the
+-- panel would draw on every monitor of the same size.
+local function find_monitor()
+    local name = text.slot_mon or ""
+    local any = false
+    for k = 0, 3 do
+        local here = name ~= "" and text["screen." .. k .. ".name"] == name
+        if fact["mon_c" .. k] ~= here then fact["mon_c" .. k] = here end
+        any = any or here
+    end
+    if fact.mon_known ~= any then fact.mon_known = any end
+end
+on("fact:slot_open", find_monitor)
+on("text:slot_mon", find_monitor)
+
+for _, app in ipairs(apps) do
+    on("fact:app_" .. app.id, function(value)
+        local on = value == true or value == 1
+        if settings[app.id] == on then return end
+        settings[app.id] = on
+        save_settings()
+        schedule()
+    end)
+end
+
+on("restore_originals", function()
+    local raw = build_palette()
+    if not raw.ink then text.notice = "No palette yet."; return end
+    local palette = E.Palette.new(raw)
+    detect(function(found)
+        local all = {}
+        for _, app in ipairs(apps) do all[app.id] = true end
+        local plan = E.plan(catalog, templates, palette, {
+            env = ENV, config_dir = DATA, enabled = all, detect = found,
+        })
+        enqueue(function(next)
+            restore_plan(plan, function()
+                text.notice = "Originals restored. Switch off to stop writing."
+                next()
+            end)
+        end)
+    end)
+end)
+
+for _, role in ipairs(ROLES) do
+    on("fact:pal_" .. role .. "_r", schedule)
+end
+after(800, apply)

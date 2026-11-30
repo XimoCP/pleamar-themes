@@ -1,8 +1,15 @@
 -- pleamar-theme-engine
- local M = {}
+-- Load it with require("pleamar").setup() (or `colorscheme pleamar`).
+-- It needs the base16-colorscheme plugin: https://github.com/RRethy/base16-nvim
+local M = {}
 
 function M.setup()
-  require('base16-colorscheme').setup({
+  local ok, base16 = pcall(require, "base16-colorscheme")
+  if not ok then
+    vim.notify("Pleamar: install base16-colorscheme to use this theme", vim.log.levels.WARN)
+    return
+  end
+  base16.setup({
     base00 = '{{colors.surface.default.hex}}',
     base01 = '{{colors.surface_container.default.hex}}',
     base02 = '{{colors.surface_container_high.default.hex}}',
@@ -50,22 +57,15 @@ function M.setup()
   hi('MiniPickMatchRanges',       { fg = '{{colors.primary.default.hex}}',             bold = true })
 end
 
--- Register a signal handler for SIGUSR1 (matugen updates).
--- The handler re-requires this module, which re-runs the code below, so the
--- previous handle is stopped first; otherwise handlers double on every signal.
-if _G.__matugen_signal then
-  _G.__matugen_signal:stop()
-  _G.__matugen_signal:close()
+-- Re-apply the colours when something sends Neovim SIGUSR1 (the add-on does
+-- not: SIGUSR1 ends a Neovim that never loaded this file). The previous handle
+-- is stopped first, or handlers would double on every reload.
+if _G.__pleamar_signal then
+  _G.__pleamar_signal:stop()
+  _G.__pleamar_signal:close()
 end
-
 local signal = vim.uv.new_signal()
-_G.__matugen_signal = signal
-signal:start(
-  'sigusr1',
-  vim.schedule_wrap(function()
-    package.loaded['matugen'] = nil
-    require('matugen').setup()
-  end)
-)
+_G.__pleamar_signal = signal
+signal:start("sigusr1", vim.schedule_wrap(function() M.setup() end))
 
 return M

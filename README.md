@@ -1,14 +1,15 @@
 # Pleamar Themes
 
 A Vitreus add-on that turns the shell's palette into theme files for the rest of
-the desktop: kitty, GTK 3/4, KDE, Qt 5/6, btop, neovim, strata, opencode,
-oh-my-posh, fastfetch, Pywalfox (Firefox), VS Code, umbriel, GIMP, Steam and
-Zen's user CSS.
+the desktop: kitty, KDE, Qt 5/6, btop, Neovim, strata, opencode, oh-my-posh,
+fastfetch, umbriel, Pywalfox (Firefox), VS Code, GIMP, Steam and Zen's CSS.
+
+![The add-on's panel: one switch per app](docs/panel.png)
 
 It is a **Luau add-on scene**. Vitreus pushes the palette to it as `pal_*`
 facts; the add-on renders the templates in Luau and writes the app files with
 `run("cp"/"mv"/"mkdir")`. There is no Python, no systemd unit and no daemon to
-restart.
+restart. A drawer panel with one switch per app decides which files it writes.
 
 ## Install
 
@@ -16,78 +17,138 @@ restart.
 ./install.sh
 ```
 
-Then enable **Pleamar Themes** in **Vitreus > Settings > Add-ons**. It starts
-with the shell and follows every theme change. To remove it, turn the switch off
-and delete `~/.config/pleamar/vitreus-addons/pleamar-themes/`.
+Then enable **Pleamar Themes** in **Vitreus > Settings > Add-ons**. Its icon on
+the add-on pill opens the panel. It starts with the shell and follows every
+theme change. To remove it, turn the switch off and delete
+`~/.config/pleamar/vitreus-addons/pleamar-themes/`.
 
 For a bundled PR into Vitreus, the folder is the add-on: copy it under
 `addons/pleamar-themes/`, add a pinned entry to `addons/bundled.toml`, and run
 `vitreus-sync-addons lint pleamar-themes`.
 
-## Surface and accent mapping
+## The panel
 
-A Vitreus palette is a wallpaper theme: `panel` and `tint` can be saturated
-card colours. Rendering them straight into app themes paints every surface in
-the wallpaper's hue. For flat Vitreus palettes the engine therefore derives
-quiet dark surfaces from `deep` (12% saturation, 10% lightness) and uses the
-palette's own accent roles for the touches:
+One switch per app, saved in the add-on's data folder
+(`~/.local/share/pleamar/pleamarthemes/settings.json`), so the choices survive a
+restart. Switching an app off stops writing its files; it does not delete the
+last one, so the app keeps its colours.
 
-- `background`, `surface`, `surface_variant`, `surface_container*` — neutral dark.
-- `primary`, `secondary` — `mint` (the active palette's accent).
-- `tertiary` — `mintlo`.
-- `error` — `alert`.
-- `on_surface`, `on_surface_variant` — the lightest authored text roles.
+**GIMP, Steam and Pywalfox start off.** They are the three that take over a file
+the person may have set up themselves, so they wait for a deliberate switch.
+
+## What each app needs
+
+Most of these are theme files an app has to be pointed at once. Only a few
+reload by themselves.
+
+| App | File it writes | Set it up once | Live |
+| --- | --- | --- | --- |
+| kitty | `~/.config/kitty/themes/pleamar.conf` | `include themes/pleamar.conf` in `kitty.conf` | No: `kitty @ set-colors` (needs remote control) or a new window |
+| Neovim | `~/.config/nvim/lua/pleamar.lua` | install [base16-colorscheme](https://github.com/RRethy/base16-nvim) and call `require("pleamar").setup()` | No: `:lua require("pleamar").setup()`, or send Neovim `SIGUSR1` |
+| btop | `~/.config/btop/themes/pleamar.theme` | `color_theme = "pleamar"` in `btop.conf` | Yes: the add-on sends `SIGUSR1` to an open btop |
+| fastfetch | `~/.config/fastfetch/themes/pleamar.jsonc` | nothing: fastfetch draws with the terminal's colours; load the file with `--load-config` only if you want the logo colours | Yes, through the terminal |
+| oh-my-posh | `~/.config/oh-my-posh/pleamar-palette.json` | reference it as your theme's palette | No: new prompt |
+| opencode | `~/.config/opencode/themes/pleamar.json` | pick **Pleamar** in `/theme`, or `"theme": "pleamar"` in `opencode.json` | No: restart |
+| strata | `~/.config/strata/themes/pleamar.toml` | `theme = "pleamar"` in `settings.toml` | No: restart |
+| umbriel | `~/.config/umbriel/pleamar.toml` | add it to `[include]` in `~/.config/umbriel/config.toml` | No: `umbriel config validate` then reload |
+| KDE | `~/.local/share/color-schemes/pleamar.colors` | System Settings > Colours > **Pleamar** | No |
+| Qt 5/6 | `~/.config/qt5ct/colors/pleamar.conf`, `qt6ct/...` | pick **pleamar** in qt5ct/qt6ct > Appearance | No |
+| Zen | `<profile>/chrome/userChrome.css` and `userContent.css` | `toolkit.legacyUserProfileCustomizations.stylesheets = true` in `about:config`, then restart | No: restart Zen |
+| VS Code | `~/.vscode/extensions/pleamar.pleamartheme-1.0.0/` | Command Palette > **Preferences: Color Theme** > **Pleamar** | Partly: the workbench follows at once, some widgets need a reload |
+| GIMP | `~/.config/GIMP/<version>/gimp.css` | nothing: GIMP loads it as the user CSS | No: restart GIMP |
+| Steam | `…/steamui/skins/Material-Theme/css/main/colors/matugen.css` | install the Material skin | No: restart Steam |
+| Pywalfox | `~/.cache/wal/colors.json` | install the [Pywalfox](https://github.com/Frewacom/pywalfox) extension and its native host | Yes: the host watches the file |
+
+Zen and Steam are only written when they are found on the machine (a Zen profile
+with `prefs.js`, the Material skin folder); GIMP's version is read from
+`~/.config/GIMP/`, never assumed.
+
+## Files it takes over
+
+Every file the add-on writes carries a marker. A file **without** the marker is
+never replaced, with one exception: GIMP, Steam and Pywalfox have to own a file
+the app loads by name. For those three, the first write copies the original
+aside once:
+
+```
+~/.config/GIMP/3.2/gimp.css.pleamar-orig
+…/Material-Theme/css/main/colors/matugen.css.pleamar-orig
+~/.cache/wal/colors.json.pleamar-orig
+```
+
+**Restore originals** in the panel puts each copy back, and removes a file the
+add-on created where there was no original. Vitreus stops an add-on's scene the
+moment its switch goes off, so the add-on cannot run code at that point: use the
+button before switching it off, or put the copies back by hand with `mv`.
+
+## Light and dark themes
+
+The mode comes from the palette itself: a bright `tint` (Paper, Milk) means the
+shell is light, and the apps get near-white surfaces derived from that tint with
+the palette's ink as text. A dark `tint` (Glass, Cyber) keeps the quiet dark
+surfaces. The VS Code theme's `type` and its manifest's `uiTheme` follow the
+same decision.
 
 Noctalia-style palettes with explicit surfaces keep their authored values.
-Switch Vitreus themes and the rendered apps follow.
 
-## Templates and ownership
+## GTK
+
+GTK is deliberately **not** a target. Vitreus already writes `gtk-3.0/gtk.css`
+and `gtk-4.0/gtk.css` from the same palette (`logic/gtk_skin.luau`), so a second
+file would only be a copy nobody imports. If you switch the built-in skin off,
+point GTK at any theme you like; this add-on will not fight it.
+
+## Templates and generated files
 
 Every template lives in `templates/` (the source) and is embedded into
-`templates.luau` for the add-on by `tools/build_templates.lua`. `catalog.luau`
-lists each output; `engine.luau` renders it.
+`templates.luau` by `tools/build_templates.lua`. `catalog.luau` lists each
+output; `engine.luau` renders it; `apps.luau` lists the switches.
 
-Pleamar-owned files use distinct names (`pleamar.conf`, `pleamar.css`,
-`themes/pleamar.toml`, ...) and a marker; a foreign file without the marker is
-left alone. Two integrations must take over the file the app actually loads:
+`templates.luau` is generated but **has to be in the repository**:
+`vitreus-sync-addons` fetches the repository tarball at the pinned commit, so a
+file built only at release time would not reach the bundled copy. CI runs the
+generator and fails if `templates.luau` does not match `templates/`, so the two
+cannot drift.
 
-- **GIMP** reads `~/.config/GIMP/<version>/gimp.css` automatically.
-- **Steam**'s Material skin reads `css/main/colors/matugen.css`.
+To review a change, read `templates/<app>/…` and `catalog.luau`; the generated
+file is the same text.
 
-Both are written with `force = true`, and Noctalia's `gimp` and `steam`
-community templates are disabled so they do not compete.
-
-Pywalfox reads `~/.cache/wal/colors.json`; its native host watches the file and
-pushes the colours to Firefox with no daemon. All 16 slots are filled, with a
-dark `color0`, a light `color15`, and accents from the active palette.
-
-## Add-on contract
+## Permissions
 
 `addon.plm` declares the `pal_*` facts and the permissions:
-`files`, `files.write`, `env`, and `run: mkdir, cp, mv, cat, awww`.
-`addon.luau` debounces palette changes, builds the palette from the facts,
-resolves the wallpaper with `awww query`, and writes each output atomically
-(copy to a temporary name, then `mv`). `engine.luau` has no I/O and is unit
-tested; `tests/test_addon.lua` fakes Pleamar's APIs and checks the writes,
-marker guards and the forced GIMP/Steam cases.
+
+- services: `files`, `files.write` (settings in the data folder), `env` (HOME and
+  the XDG folders).
+- `run`: `mkdir`, `cp`, `mv`, `cat`, `rm` (atomic writes and restoring
+  originals), `ls` (finding GIMP, Steam and Zen), `awww` (the wallpaper path for
+  Pywalfox), `pkill` (only `-USR1 -x btop`, so an open btop re-reads its theme).
 
 ## Tests
 
 ```sh
 lua5.4 tests/test_engine.lua
 lua5.4 tests/test_addon.lua
+lua5.4 tests/test_addon_takeover.lua
 lua5.4 tools/build_templates.lua   # regenerate templates.luau after editing templates/
 ```
 
 `lua5.4` is in `extra/lua` on Arch; the add-on itself needs it only for tests,
-not at runtime.
+not at runtime. `tests/test_addon.lua` fakes Pleamar's APIs and checks the
+defaults, the marker guard and the switch that persists a choice;
+`tests/test_addon_takeover.lua` checks the backup, the second write and the
+restore.
 
 ## Layout
 
-- `addon.plm`, `addon.luau` — the Vitreus add-on scene and its logic.
-- `engine.luau` — colours, palette expansion, rendering, paths (pure, no I/O).
-- `catalog.luau` — output of each template.
+- `pleamarthemes.plm`, `pleamarthemes.luau` — the Vitreus scene (panel) and its logic.
+- `engine.luau` — colours, palette expansion, light/dark, rendering, paths (pure, no I/O).
+- `catalog.luau` — the output of each template, its app, marker and takeover rule.
+- `apps.luau` — the apps the panel switches, in order, with their defaults.
 - `templates/` — source templates; `templates.luau` is generated from them.
 - `tools/build_templates.lua` — regenerates `templates.luau`.
 - `tests/` — engine and add-on integration tests.
 - `install.sh` — copies the add-on into `~/.config/pleamar/vitreus-addons/`.
+
+## Credit
+
+Built with the help of an AI assistant (OpenCode). MIT licensed.

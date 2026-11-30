@@ -1,5 +1,5 @@
 -- Pleamar theme engine: colours, palette tokens and template rendering.
--- Pure Lua/Luau: no io, no os, no file system. `addon.luau` does the I/O.
+-- Pure Lua/Luau: no io, no os, no file system. `pleamarthemes.luau` does the I/O.
 
 local M = {}
 
@@ -73,9 +73,20 @@ local function desaturate(value, saturation, max_lightness)
     return rgb_to_hex(r2, g2, b2)
 end
 
+
+
 local function luminance(value)
     local r, g, b = hex_to_rgb(value)
     return 0.2126 * r * 255 + 0.7152 * g * 255 + 0.0722 * b * 255
+end
+
+-- Whether the palette is a light one. Vitreus themes are flat: `tint` is the
+-- surface the shell paints its panels with, so a bright tint means a light
+-- theme (Paper, Milk) and a dark tint a dark one (Glass, Cyber).
+local function detect_mode(raw)
+    local probe = raw.tint or raw.panel or raw.deep
+    if not probe then return "dark" end
+    return luminance(probe) >= 0.45 * 255 and "light" or "dark"
 end
 
 local function rgb_csv(value)
@@ -137,7 +148,8 @@ local ALIASES = {
     outline = "off", shadow = "deep", hover = "mintlo", on_hover = "onmint",
 }
 
-local function expand(raw)
+local function expand(raw, mode)
+    mode = mode or "dark"
     local flat = raw.deep ~= nil and raw.panel ~= nil
     local tokens = {}
     for key, value in pairs(raw) do
@@ -151,21 +163,40 @@ local function expand(raw)
     end
 
     if flat and tokens.deep then
-        local neutral = desaturate(tokens.deep, 0.12, 0.10)
-        tokens.background = neutral
-        tokens.surface = mix(neutral, "#ffffff", 0.05)
-        tokens.surface_variant = mix(neutral, "#ffffff", 0.10)
-        tokens.secondary = tokens.mint or tokens.wink or neutral
-        tokens.tertiary = tokens.mintlo or tokens.mint or neutral
-        local lights = {}
-        for _, role in ipairs({ "ink", "faint", "wink", "onmint" }) do
-            if tokens[role] then lights[#lights + 1] = tokens[role] end
-        end
-        table.sort(lights, function(a, b) return luminance(a) < luminance(b) end)
-        if #lights > 0 then
-            tokens.on_surface = lights[#lights]
-            tokens.on_background = lights[#lights]
-            tokens.on_surface_variant = lights[#lights - 1] or lights[#lights]
+        tokens.secondary = tokens.mint or tokens.wink or tokens.deep
+        tokens.tertiary = tokens.mintlo or tokens.mint or tokens.deep
+        if mode == "light" then
+            -- A light theme: the panels are the paper, the ink is the text.
+            -- Quiet near-white surfaces from the palette's own `tint`, so a
+            -- cream theme does not turn into a grey one.
+            local paper = desaturate(tokens.tint or tokens.panel or tokens.deep, 0.08, 0.95)
+            tokens.background = paper
+            tokens.surface = mix(paper, "#ffffff", 0.5)
+            tokens.surface_variant = mix(paper, "#ffffff", 0.2)
+            local darks = {}
+            for _, role in ipairs({ "ink", "faint" }) do
+                if tokens[role] then darks[#darks + 1] = tokens[role] end
+            end
+            if #darks == 0 and tokens.deep then darks[1] = tokens.deep end
+            table.sort(darks, function(a, b) return luminance(a) < luminance(b) end)
+            tokens.on_surface = darks[1] or tokens.deep
+            tokens.on_background = tokens.on_surface
+            tokens.on_surface_variant = darks[2] or tokens.on_surface
+        else
+            local neutral = desaturate(tokens.deep, 0.12, 0.10)
+            tokens.background = neutral
+            tokens.surface = mix(neutral, "#ffffff", 0.05)
+            tokens.surface_variant = mix(neutral, "#ffffff", 0.10)
+            local lights = {}
+            for _, role in ipairs({ "ink", "faint", "wink", "onmint" }) do
+                if tokens[role] then lights[#lights + 1] = tokens[role] end
+            end
+            table.sort(lights, function(a, b) return luminance(a) < luminance(b) end)
+            if #lights > 0 then
+                tokens.on_surface = lights[#lights]
+                tokens.on_background = lights[#lights]
+                tokens.on_surface_variant = lights[#lights - 1] or lights[#lights]
+            end
         end
     end
 
@@ -230,7 +261,7 @@ local function expand(raw)
         terminal_normal_red = tokens.error,
         terminal_normal_green = tokens.hover,
         terminal_normal_yellow = tokens.primary_container,
-        terminal_normal_blue = outline,
+        terminal_normal_blue = tokens.primary_fixed_dim or outline,
         terminal_normal_magenta = tokens.tertiary,
         terminal_normal_cyan = tokens.secondary,
         terminal_normal_white = tokens.on_surface_variant,
@@ -256,15 +287,19 @@ Palette.__index = Palette
 function Palette.new(data, mode)
     local variants = {}
     if data.dark or data.light then
-        if data.dark then variants.dark = expand(data.dark) end
-        if data.light then variants.light = expand(data.light) end
+        if data.dark then variants.dark = expand(data.dark, "dark") end
+        if data.light then variants.light = expand(data.light, "light") end
         if not variants.dark then variants.dark = variants.light end
         if not variants.light then variants.light = variants.dark end
+        mode = mode or detect_mode(data.dark or data.light)
     else
-        variants.dark = expand(data)
-        variants.light = expand(data)
+        -- Vitreus palettes are one flat set of roles: both variants hold the
+        -- same colours, worked out for the mode the palette itself is in.
+        mode = mode or detect_mode(data)
+        variants.dark = expand(data, mode)
+        variants.light = expand(data, mode)
     end
-    local active = variants[mode or "dark"] and (mode or "dark") or "dark"
+    local active = variants[mode] and mode or "dark"
     return setmetatable({ variants = variants, active = active }, Palette)
 end
 
@@ -296,6 +331,8 @@ local function render(text, palette, mode, image)
     text = text:gsub("{{%s*colors%.([%w_]+)%.([%w_]+)%.([%w_]+)%s*}}",
         function(token, token_mode, fmt) return pick(token, token_mode, fmt) end)
     text = text:gsub("{{%s*image%s*}}", image or "")
+    text = text:gsub("{{%s*theme_type%s*}}", palette.active == "light" and "light" or "dark")
+    text = text:gsub("{{%s*ui_theme%s*}}", palette.active == "light" and "vs" or "vs-dark")
     return text
 end
 
@@ -331,23 +368,54 @@ local function expand_path(value, env, config_dir)
 end
 
 -- Nothing is written here: the caller gets one plan per template and does the I/O.
+-- `opts.enabled` holds the apps the person switched on; `opts.detect` holds what
+-- was found on this machine (`gimp_version`, `steam_skin`, `zen_profile`).
+-- An entry whose app is off, or whose target was not found, is left out.
 function M.plan(catalog, templates, palette, opts)
     opts = opts or {}
+    local detect = opts.detect or {}
+    local enabled = opts.enabled
     local out = {}
     for _, entry in ipairs(catalog) do
-        local text = templates[entry.input]
-        if not text then error("no template for " .. tostring(entry.input)) end
-        local content = render(text, palette, entry.mode or opts.mode, opts.image)
-        local outputs = entry.output
-        if type(outputs) == "string" then outputs = { outputs } end
-        local paths = {}
-        for _, path in ipairs(outputs) do paths[#paths + 1] = expand_path(path, opts.env, opts.config_dir) end
-        out[#out + 1] = {
-            id = entry.id, outputs = paths, content = content,
-            marker = entry.marker, force = entry.force or false,
-        }
+        local app = entry.app or entry.id
+        local include = not (enabled and enabled[app] == false)
+        if entry.detect and detect[entry.detect] == nil then include = false end
+        if include then
+            local text = templates[entry.input]
+            if not text then error("no template for " .. tostring(entry.input)) end
+            local content = render(text, palette, entry.mode or opts.mode, opts.image)
+            for key, value in pairs(detect) do
+                if type(value) == "string" then
+                    content = content:gsub("{{" .. key .. "}}", function() return value end)
+                end
+            end
+            local outputs = entry.output
+            if type(outputs) == "string" then outputs = { outputs } end
+            local paths = {}
+            for _, path in ipairs(outputs) do
+                path = path:gsub("{{([%w_]+)}}", function(key)
+                    return type(detect[key]) == "string" and detect[key] or ""
+                end)
+                paths[#paths + 1] = expand_path(path, opts.env, opts.config_dir)
+            end
+            out[#out + 1] = {
+                id = entry.id, app = app, outputs = paths, content = content,
+                marker = entry.marker, takeover = entry.takeover or false,
+                reload = entry.reload,
+            }
+        end
     end
     return out
+end
+
+-- A program's output, split into the lines that are not empty.
+function M.parse_lines(out)
+    local lines = {}
+    for line in tostring(out or ""):gmatch("[^\r\n]+") do
+        line = line:gsub("^%s+", ""):gsub("%s+$", "")
+        if line ~= "" then lines[#lines + 1] = line end
+    end
+    return lines
 end
 
 M.hex_to_rgb = hex_to_rgb
@@ -361,5 +429,6 @@ M.expand = expand
 M.Palette = Palette
 M.render = render
 M.expand_path = expand_path
+M.detect_mode = detect_mode
 
 return M

@@ -1,0 +1,42 @@
+# Vitreus review fixes
+
+Objective: resolve all seven points of the Vitreus maintainer review (issue #80) on the Luau add-on, then tag a release and open the PR.
+Branch: `main`. Delivery: `single-pr` (PR opened only after the user says so). Runner: `lua5.4 tests/test_engine.lua && lua5.4 tests/test_addon.lua`.
+
+## Specs
+
+- **S1 (safe writes).** "Never overwrite a file you didn't write." Pywalfox: `~/.cache/wal/colors.json` "has no marker, so it's replaced on every change"; it must be written "only when the file is missing or was yours, or keep a backup and say so." GIMP and Steam: "copy the original aside once (e.g. `gimp.css.pleamar-orig`) and put it back when the add-on is switched off." GIMP: "find the installed version rather than hard-coding `3.2`."
+- **S2 (panel).** "add a drawer panel with one `PSwitch` per app, drawn to the add-on style in `addons/_template_drawer/STYLE.md`, and save the choices in the add-on's data folder. Pywalfox, GIMP and Steam should start off".
+- **S3 (light themes).** "The palette is always built as `"dark"` … Please decide light or dark from the palette (e.g. from the brightness of `tint`)."
+- **S4 (Noctalia leftovers).** Zen files must not go to `~/.cache/noctalia/zen-browser/`: "They should go somewhere of the add-on's own, or straight to Zen's profile `chrome/` folder." VS Code: "Without a `package.json` there, VS Code won't load it. Either write a small extension manifest too, or drop VS Code for now."
+- **S5 (README).** "add a short table to the README: for each app, the file it writes, what to set once, and whether it changes live." Reloads where easy, "as long as the program is named in `permissions`."
+- **S6 (GTK).** "I'd drop the GTK target, or have the README say it's for people who switch the built-in skin off."
+- **S7 (bundling).** "A real name in `author`." "Screenshots in the README." "A line saying whether an AI assistant helped." `templates.luau`: "Could it be left out of the repo and built at release time? If it has to stay, please tell me which files to read, and keep CI checking that it matches `templates/`."
+
+## Tasks
+
+- T1 — S1 — inline — done — `takeover` writes: `<file>.pleamar-orig` once, `restore_originals`, GIMP version from `~/.config/GIMP/`, Steam skin and Zen profile detected with `ls`.
+- T2 — S4 — inline — done — Zen writes `<profile>/chrome/`; VS Code gets `package.json` with `contributes.themes`.
+- T3 — S6 — inline — done — GTK targets removed; README says Vitreus already writes GTK.
+- T4 — S3 — inline — done — `detect_mode` from `tint`, light surfaces from the tint, `{{theme_type}}`/`{{ui_theme}}`.
+- T5 — S5 — inline — done — README table per app; btop reloads with `pkill -USR1 -x btop`.
+- T6 — S2 — inline — done — drawer with 15 `PSwitch`es in two columns, `settings.json`, GIMP/Steam/Pywalfox off by default.
+- T7 — S7 — inline — partial — screenshot and AI line done; the `author` name needs the person's decision.
+
+## Log
+
+**L1** (user request, verbatim): "ya ha contestado y quiero que me hagas la traducción de cada punto que muestra... que lo escalones de mayor a menos en dificultad y que lo ataquemos punto por punto." — followed by: "Se tienen que atacar por dependencia y ir resolviendo todos los puntos. La pregunta... se puede hacer en paralelo con subajentes. Todos los puntos que se puedan hazlo... te parece?"
+
+**L2**: Dependency order agreed: 1 → 4 → 6 → 3 → 5 → 2 → 7. Parallel writers are unsafe because #1/#2/#5 share `addon.luau`, `catalog.luau` and `addon.plm`; the whole add-on is under 800 lines, so inline is both safer and faster than coordinating subagents.
+
+**L3** (2026-11-30): `templates.luau` cannot be left out: `bin/vitreus-sync-addons` fetches the repository tarball at the pinned sha, so the generated file must be in the tree. Resolution: keep it, document which files it is built from, and keep the CI check. `git archive`-time generation is not an option the bundler supports.
+
+**L4** (2026-11-30): The scene was renamed `pleamarthemes.plm` (+ `.luau`): the data folder is the scene file's name, and `addon` was both generic and a collision risk. `install.sh` now removes files that are no longer part of the add-on, so a rename does not leave the old scene behind.
+
+**L5**: The panel has to fit what the shell gives it. A 380 px drawer lands on a 302 px slot (the room below the pill on a 1920x1200 screen), so the row height is worked out from `slot_h` (`clamp((slot_h - 82u)/8, 22u, 36u)`), never fixed. The first version drew the panel on every monitor: the `screen.K.name` match against `slot_mon` was missing from the logic (it is in `addons/_template_drawer/addon.luau`); without it `mon_known` stays false and both monitors of the same size draw.
+
+**L6** (evidence, live): Paper renders light files — kitty `background #f3f3f1`, VS Code `"type": "light"` and `"uiTheme": "vs"`, GIMP `#f9f9f8`, Pywalfox `color0 #f3f3f1`/`color15 #3b3631` — and Glass restores `#16171d`/`dark`. Switching an app on in the panel writes its file and persists the choice; Pywalfox kept the pywal file as `colors.json.pleamar-orig`.
+
+**L7**: `templates/neovim/pleamar.lua` was another Noctalia leftover: its SIGUSR1 handler re-required a `matugen` module that does not exist here. It now re-runs `M.setup()`, warns when `base16-colorscheme` is missing, and the add-on never sends Neovim SIGUSR1 (that signal ends a Neovim that did not load the file).
+
+**L8**: Checks: `lua5.4 tests/test_engine.lua`, `tests/test_addon.lua`, `tests/test_addon_takeover.lua` pass; `pleamar --check pleamarthemes.plm` ok (520 properties); `vitreus-sync-addons lint .` "follows the style guide".
