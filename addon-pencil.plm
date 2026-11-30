@@ -1,5 +1,10 @@
 language 0.1
 
+//  Copied from Vitreus's addons/_template_drawer/addon-pencil.plm, with one
+//  change: PSwitch draws its OFF state (two hollow bands above, an `ink` ring)
+//  as vitreus.plm's own SettingsSwitch does, so an add-on's switch and the
+//  switch in Settings look the same. Everything else is the template's.
+//
 //  The pencil, as the shell draws it: the building blocks of a Vitreus add-on's panel. Import this next to addon-palette.plm and read STYLE.md first.
 //
 //  What it expects of the scene that imports it (it reads them as the scene's own names, like the palette's colours):
@@ -84,10 +89,12 @@ library Pencil {
         }
         group {
             clip inset 0 box { at: scx, sy; size: sw, 22 * u; corner: (11 - 2 * a) * u }
-            box { from: sl - 6 * u, sy - 11 * u; size: sw + 12 * u, 6 * u; color: #000000; opacity: 26% * (1 - a) * av }
+            //  Off: the hollow's inner shadow (dark above, a faint lip below), as the shell's own switches draw it.
+            box { from: sl - 6 * u, sy - 18 * u; size: sw + 12 * u, 9 * u; color: #000000; opacity: (55% * (1 - a)) * 0.5 * av }
+            box { from: sl - 6 * u, sy - 15 * u; size: sw + 12 * u, 5 * u; color: #000000; opacity: (55% * (1 - a)) * 0.45 * av }
             box { from: sl, sy + 9.5 * u; size: sw, 1.5 * u; color: ink; opacity: 12% * (1 - a) * av }
         }
-        PRound(x: sl, y: sy - 11 * u, w: sw, h: 22 * u, r: (11 - 2 * a) * u, s: s, wd: 1.1 * u, c: mix(faint, mint, a), a: 0.7 * av, f: f)
+        PRound(x: sl, y: sy - 11 * u, w: sw, h: 22 * u, r: (11 - 2 * a) * u, s: s, wd: 1.1 * u, c: mix(ink, mint, a), a: 0.6 * av, f: f)
         //  The knob: plain and solid, a circle off and a rounded square on, stretching as it goes.
         body {
             color: ink

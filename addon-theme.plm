@@ -1,5 +1,9 @@
 language 0.1
 
+//  Copied from Vitreus's addons/_template_drawer/addon-theme.plm, with one
+//  change: PPick's thumb sits 1 u inside its slot (the template insets it 2 u),
+//  which at a panel's size reads as the shell's own selectors' pixel of air.
+//
 //  The theme's own pieces, for an add-on's panel. Import this next to addon-palette.plm and addon-pencil.plm; STYLE.md ("Themes") says when to use them.
 //
 //  What it expects of the scene that imports it (it reads them as the scene's own names, like the palette's colours):
