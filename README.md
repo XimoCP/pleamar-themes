@@ -173,4 +173,5 @@ restore.
 
 ## Credit
 
-Built with the help of an AI assistant (OpenCode). MIT licensed.
+By [XimoCP](https://github.com/XimoCP), with the help of an AI assistant
+(OpenCode). MIT licensed.

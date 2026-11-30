@@ -123,7 +123,7 @@ Body:
 
 ## Publish checklist
 
-1. Decide the `author` line in `addon.toml` and the README credit.
+1. ~~Decide the `author` line~~ — `XimoCP` (his GitHub handle).
 2. Tag the release (`v0.2.0`) and publish it as a GitHub Release.
 3. Fork Vitreus, add `addons/pleamar-themes/` plus the `bundled.toml` entry
    pinned to the tag and the full sha.

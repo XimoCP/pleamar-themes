@@ -1,6 +1,6 @@
 name        = "Pleamar Themes"
 description = "Drive app colour themes from Vitreus's palette"
-author      = "Pleamar Themes contributors"
+author      = "XimoCP"
 version     = "0.2.0"
 vitreus_api = 1
 repo        = "XimoCP/pleamar-themes"
