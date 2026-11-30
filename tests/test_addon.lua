@@ -66,6 +66,8 @@ sys = {
 local listings = {
     [xdg .. "/GIMP"] = "3.2\n",
     [home .. "/.steam/steam/steamui/skins"] = "Material-Theme\n",
+    [home .. "/.zen"] = "work.default\n",
+    [home .. "/.zen/work.default"] = "prefs.js\nchrome\n",
 }
 
 run = function(program, args, cb)
@@ -106,6 +108,7 @@ write(xdg .. "/kitty/themes/pleamar.conf", "foreign kitty\n")
 write(xdg .. "/GIMP/3.2/gimp.css", "foreign gimp\n")
 write(home .. "/.steam/steam/steamui/skins/Material-Theme/css/main/colors/matugen.css", "foreign steam\n")
 write(cache .. "/wal/colors.json", '{"special": {"background": "#123456"}}\n')
+write(home .. "/.zen/work.default/prefs.js", "// zen profile\n")
 
 dofile("pleamarthemes.luau")
 
@@ -125,7 +128,9 @@ check("gtk no longer written", read(xdg .. "/gtk-3.0/pleamar.css") == nil)
 check("vscode theme", (read(home .. "/.vscode/extensions/pleamar.pleamartheme-1.0.0/themes/pleamar-color-theme.json") or ""):find('"__engine"', 1, true) ~= nil)
 check("vscode manifest", (read(home .. "/.vscode/extensions/pleamar.pleamartheme-1.0.0/package.json") or ""):find('"uiTheme": "vs-dark"', 1, true) ~= nil)
 check("vscode manifest path", (read(home .. "/.vscode/extensions/pleamar.pleamartheme-1.0.0/package.json") or ""):find("./themes/pleamar-color-theme.json", 1, true) ~= nil)
-check("no zen profile, no zen write", read(cache .. "/noctalia/zen-browser/pleamar-userChrome.css") == nil)
+check("zen chrome written", (read(home .. "/.zen/work.default/chrome/userChrome.css") or ""):find("pleamar-theme-engine", 1, true) ~= nil)
+check("zen content written", (read(home .. "/.zen/work.default/chrome/userContent.css") or ""):find("pleamar-theme-engine", 1, true) ~= nil)
+check("no noctalia path", read(cache .. "/noctalia/zen-browser/pleamar-userChrome.css") == nil)
 check("settings written", store["settings.json"] ~= nil and store["settings.json"].apps.gimp == false)
 check("gimp fact off", fact.app_gimp == 0)
 check("kitty fact on", fact.app_kitty == 1)
