@@ -49,7 +49,7 @@ library Theme {
         let f = if(hot > 0.5, fr, 0)
         let tw = pitch - 6 * u
         let sq = clamp(abs(ld - tl) * 1.6, 0, 1)
-        let th = h * (1 - 0.22 * sq)
+        let th = (h + 2 * u) * (1 - 0.22 * sq)
         let kl = x0 + min(ld, tl) * pitch - tw / 2
         let kq = x0 + max(ld, tl) * pitch + tw / 2
         let sw = n * pitch
