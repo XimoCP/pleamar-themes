@@ -79,14 +79,14 @@ scene PleamarThemes {
     fact app_opencode = 1
     fact app_strata = 1
     fact app_umbriel = 1
-    fact app_kde = 1
-    fact app_qt = 1
+    fact app_kdeqt = 1
     fact app_zen = 1
     fact app_vscode = 1
     fact app_gimp = 0
     fact app_steam = 0
     fact app_pywalfox = 0
-    text notice = "GIMP, Steam and Pywalfox start off: they replace a file."
+    fact app_gtk = 0
+    text notice = "GIMP, Steam, Pywalfox and GTK start off."
     event restore_originals ->
 
     let u = 1.1
@@ -119,20 +119,20 @@ scene PleamarThemes {
     let left = slx - slot_w / 2
     let top = sly - slot_h / 2
     let colw = (slot_w - 10 * u) / 2
-    let rh = clamp((slot_h - 82 * u) / 8, 22 * u, 36 * u)
+    let rh = clamp((slot_h - 78 * u) / 8, 22 * u, 36 * u)
     let rx = left + colw + 10 * u
 
     group {
         opacity: en1
         move: 0, (1 - en1) * 12
 
-        text "Colour themes for the apps around the shell." { at: left, top + 12 * u; anchor: left center; size: 12.5 * u; color: faint; opacity: shown; family: "Space Grotesk" }
+        text "Colour themes for the apps around the shell." { at: left, top + 11 * u; anchor: left center; size: 12 * u; color: faint; opacity: shown; family: "Space Grotesk" }
 
         group {
-            clip box { from: left, top + 34 * u; size: slot_w, slot_h - 76 * u }
+            clip box { from: left, top + 36 * u; size: slot_w, slot_h - 72 * u }
 
             //  ── left column ──
-            let y0 = top + 38 * u
+            let y0 = top + 40 * u
             let h0 = if(app_kitty > 0.5 or r0.hover > 0.5, 1, 0)
             box { from: left, y0; size: colw, rh; corner: 9 * u; color: mint; opacity: 6% * r0.hover * shown }
             PRound(x: left + 2.4 * u, y: y0 + 2.4 * u, w: colw - 4.8 * u, h: rh - 4.8 * u, r: 6.6 * u, s: 11, wd: 1.5 * u, c: mix(faint, mint, app_kitty), a: (0.45 + 0.4 * app_kitty) * shown, f: h0 * fr)
@@ -205,67 +205,68 @@ scene PleamarThemes {
             on press r7 { app_umbriel = 1 - app_umbriel }
 
             //  ── right column ──
-            let h8 = if(app_kde > 0.5 or r8.hover > 0.5, 1, 0)
+            let h8 = if(app_kdeqt > 0.5 or r8.hover > 0.5, 1, 0)
             box { from: rx, y0; size: colw, rh; corner: 9 * u; color: mint; opacity: 6% * r8.hover * shown }
-            PRound(x: rx + 2.4 * u, y: y0 + 2.4 * u, w: colw - 4.8 * u, h: rh - 4.8 * u, r: 6.6 * u, s: 19, wd: 1.5 * u, c: mix(faint, mint, app_kde), a: (0.45 + 0.4 * app_kde) * shown, f: h8 * fr)
-            PSwitch(sx: rx + colw - 28 * u, sy: y0 + rh / 2, on: app_kde, av: shown, s: 6, f: h8 * fr)
-            text "KDE" { at: rx + 14 * u, y0 + rh / 2; anchor: left center; size: 13 * u; weight: 600; width: colw - 58 * u; lines: 1; color: mix(faint, ink, app_kde); opacity: shown; family: "Space Grotesk" }
-            zone box r8 { from: rx, y0; size: colw, rh; corner: 9 * u; cursor: pointer; label: "KDE"; active: here > 0.5 }
-            on press r8 { app_kde = 1 - app_kde }
+            PRound(x: rx + 2.4 * u, y: y0 + 2.4 * u, w: colw - 4.8 * u, h: rh - 4.8 * u, r: 6.6 * u, s: 19, wd: 1.5 * u, c: mix(faint, mint, app_kdeqt), a: (0.45 + 0.4 * app_kdeqt) * shown, f: h8 * fr)
+            PSwitch(sx: rx + colw - 28 * u, sy: y0 + rh / 2, on: app_kdeqt, av: shown, s: 6, f: h8 * fr)
+            text "KDE / Qt" { at: rx + 14 * u, y0 + rh / 2; anchor: left center; size: 13 * u; weight: 600; width: colw - 58 * u; lines: 1; color: mix(faint, ink, app_kdeqt); opacity: shown; family: "Space Grotesk" }
+            zone box r8 { from: rx, y0; size: colw, rh; corner: 9 * u; cursor: pointer; label: "KDE / Qt"; active: here > 0.5 }
+            on press r8 { app_kdeqt = 1 - app_kdeqt }
 
-            let h9 = if(app_qt > 0.5 or r9.hover > 0.5, 1, 0)
+            let h9 = if(app_zen > 0.5 or r9.hover > 0.5, 1, 0)
             box { from: rx, y1; size: colw, rh; corner: 9 * u; color: mint; opacity: 6% * r9.hover * shown }
-            PRound(x: rx + 2.4 * u, y: y1 + 2.4 * u, w: colw - 4.8 * u, h: rh - 4.8 * u, r: 6.6 * u, s: 20, wd: 1.5 * u, c: mix(faint, mint, app_qt), a: (0.45 + 0.4 * app_qt) * shown, f: h9 * fr)
-            PSwitch(sx: rx + colw - 28 * u, sy: y1 + rh / 2, on: app_qt, av: shown, s: 6, f: h9 * fr)
-            text "Qt 5/6" { at: rx + 14 * u, y1 + rh / 2; anchor: left center; size: 13 * u; weight: 600; width: colw - 58 * u; lines: 1; color: mix(faint, ink, app_qt); opacity: shown; family: "Space Grotesk" }
-            zone box r9 { from: rx, y1; size: colw, rh; corner: 9 * u; cursor: pointer; label: "Qt 5/6"; active: here > 0.5 }
-            on press r9 { app_qt = 1 - app_qt }
+            PRound(x: rx + 2.4 * u, y: y1 + 2.4 * u, w: colw - 4.8 * u, h: rh - 4.8 * u, r: 6.6 * u, s: 20, wd: 1.5 * u, c: mix(faint, mint, app_zen), a: (0.45 + 0.4 * app_zen) * shown, f: h9 * fr)
+            PSwitch(sx: rx + colw - 28 * u, sy: y1 + rh / 2, on: app_zen, av: shown, s: 6, f: h9 * fr)
+            text "Zen" { at: rx + 14 * u, y1 + rh / 2; anchor: left center; size: 13 * u; weight: 600; width: colw - 58 * u; lines: 1; color: mix(faint, ink, app_zen); opacity: shown; family: "Space Grotesk" }
+            zone box r9 { from: rx, y1; size: colw, rh; corner: 9 * u; cursor: pointer; label: "Zen"; active: here > 0.5 }
+            on press r9 { app_zen = 1 - app_zen }
 
-            let h10 = if(app_zen > 0.5 or r10.hover > 0.5, 1, 0)
+            let h10 = if(app_vscode > 0.5 or r10.hover > 0.5, 1, 0)
             box { from: rx, y2; size: colw, rh; corner: 9 * u; color: mint; opacity: 6% * r10.hover * shown }
-            PRound(x: rx + 2.4 * u, y: y2 + 2.4 * u, w: colw - 4.8 * u, h: rh - 4.8 * u, r: 6.6 * u, s: 21, wd: 1.5 * u, c: mix(faint, mint, app_zen), a: (0.45 + 0.4 * app_zen) * shown, f: h10 * fr)
-            PSwitch(sx: rx + colw - 28 * u, sy: y2 + rh / 2, on: app_zen, av: shown, s: 6, f: h10 * fr)
-            text "Zen" { at: rx + 14 * u, y2 + rh / 2; anchor: left center; size: 13 * u; weight: 600; width: colw - 58 * u; lines: 1; color: mix(faint, ink, app_zen); opacity: shown; family: "Space Grotesk" }
-            zone box r10 { from: rx, y2; size: colw, rh; corner: 9 * u; cursor: pointer; label: "Zen"; active: here > 0.5 }
-            on press r10 { app_zen = 1 - app_zen }
+            PRound(x: rx + 2.4 * u, y: y2 + 2.4 * u, w: colw - 4.8 * u, h: rh - 4.8 * u, r: 6.6 * u, s: 21, wd: 1.5 * u, c: mix(faint, mint, app_vscode), a: (0.45 + 0.4 * app_vscode) * shown, f: h10 * fr)
+            PSwitch(sx: rx + colw - 28 * u, sy: y2 + rh / 2, on: app_vscode, av: shown, s: 6, f: h10 * fr)
+            text "VS Code" { at: rx + 14 * u, y2 + rh / 2; anchor: left center; size: 13 * u; weight: 600; width: colw - 58 * u; lines: 1; color: mix(faint, ink, app_vscode); opacity: shown; family: "Space Grotesk" }
+            zone box r10 { from: rx, y2; size: colw, rh; corner: 9 * u; cursor: pointer; label: "VS Code"; active: here > 0.5 }
+            on press r10 { app_vscode = 1 - app_vscode }
 
-            let h11 = if(app_vscode > 0.5 or r11.hover > 0.5, 1, 0)
+            let h11 = if(app_gimp > 0.5 or r11.hover > 0.5, 1, 0)
             box { from: rx, y3; size: colw, rh; corner: 9 * u; color: mint; opacity: 6% * r11.hover * shown }
-            PRound(x: rx + 2.4 * u, y: y3 + 2.4 * u, w: colw - 4.8 * u, h: rh - 4.8 * u, r: 6.6 * u, s: 22, wd: 1.5 * u, c: mix(faint, mint, app_vscode), a: (0.45 + 0.4 * app_vscode) * shown, f: h11 * fr)
-            PSwitch(sx: rx + colw - 28 * u, sy: y3 + rh / 2, on: app_vscode, av: shown, s: 6, f: h11 * fr)
-            text "VS Code" { at: rx + 14 * u, y3 + rh / 2; anchor: left center; size: 13 * u; weight: 600; width: colw - 58 * u; lines: 1; color: mix(faint, ink, app_vscode); opacity: shown; family: "Space Grotesk" }
-            zone box r11 { from: rx, y3; size: colw, rh; corner: 9 * u; cursor: pointer; label: "VS Code"; active: here > 0.5 }
-            on press r11 { app_vscode = 1 - app_vscode }
+            PRound(x: rx + 2.4 * u, y: y3 + 2.4 * u, w: colw - 4.8 * u, h: rh - 4.8 * u, r: 6.6 * u, s: 22, wd: 1.5 * u, c: mix(faint, mint, app_gimp), a: (0.45 + 0.4 * app_gimp) * shown, f: h11 * fr)
+            PSwitch(sx: rx + colw - 28 * u, sy: y3 + rh / 2, on: app_gimp, av: shown, s: 6, f: h11 * fr)
+            text "GIMP" { at: rx + 14 * u, y3 + rh / 2; anchor: left center; size: 13 * u; weight: 600; width: colw - 58 * u; lines: 1; color: mix(faint, ink, app_gimp); opacity: shown; family: "Space Grotesk" }
+            zone box r11 { from: rx, y3; size: colw, rh; corner: 9 * u; cursor: pointer; label: "GIMP"; active: here > 0.5 }
+            on press r11 { app_gimp = 1 - app_gimp }
 
-            let h12 = if(app_gimp > 0.5 or r12.hover > 0.5, 1, 0)
+            let h12 = if(app_steam > 0.5 or r12.hover > 0.5, 1, 0)
             box { from: rx, y4; size: colw, rh; corner: 9 * u; color: mint; opacity: 6% * r12.hover * shown }
-            PRound(x: rx + 2.4 * u, y: y4 + 2.4 * u, w: colw - 4.8 * u, h: rh - 4.8 * u, r: 6.6 * u, s: 23, wd: 1.5 * u, c: mix(faint, mint, app_gimp), a: (0.45 + 0.4 * app_gimp) * shown, f: h12 * fr)
-            PSwitch(sx: rx + colw - 28 * u, sy: y4 + rh / 2, on: app_gimp, av: shown, s: 6, f: h12 * fr)
-            text "GIMP" { at: rx + 14 * u, y4 + rh / 2; anchor: left center; size: 13 * u; weight: 600; width: colw - 58 * u; lines: 1; color: mix(faint, ink, app_gimp); opacity: shown; family: "Space Grotesk" }
-            zone box r12 { from: rx, y4; size: colw, rh; corner: 9 * u; cursor: pointer; label: "GIMP"; active: here > 0.5 }
-            on press r12 { app_gimp = 1 - app_gimp }
+            PRound(x: rx + 2.4 * u, y: y4 + 2.4 * u, w: colw - 4.8 * u, h: rh - 4.8 * u, r: 6.6 * u, s: 23, wd: 1.5 * u, c: mix(faint, mint, app_steam), a: (0.45 + 0.4 * app_steam) * shown, f: h12 * fr)
+            PSwitch(sx: rx + colw - 28 * u, sy: y4 + rh / 2, on: app_steam, av: shown, s: 6, f: h12 * fr)
+            text "Steam" { at: rx + 14 * u, y4 + rh / 2; anchor: left center; size: 13 * u; weight: 600; width: colw - 58 * u; lines: 1; color: mix(faint, ink, app_steam); opacity: shown; family: "Space Grotesk" }
+            zone box r12 { from: rx, y4; size: colw, rh; corner: 9 * u; cursor: pointer; label: "Steam"; active: here > 0.5 }
+            on press r12 { app_steam = 1 - app_steam }
 
-            let h13 = if(app_steam > 0.5 or r13.hover > 0.5, 1, 0)
+            let h13 = if(app_pywalfox > 0.5 or r13.hover > 0.5, 1, 0)
             box { from: rx, y5; size: colw, rh; corner: 9 * u; color: mint; opacity: 6% * r13.hover * shown }
-            PRound(x: rx + 2.4 * u, y: y5 + 2.4 * u, w: colw - 4.8 * u, h: rh - 4.8 * u, r: 6.6 * u, s: 24, wd: 1.5 * u, c: mix(faint, mint, app_steam), a: (0.45 + 0.4 * app_steam) * shown, f: h13 * fr)
-            PSwitch(sx: rx + colw - 28 * u, sy: y5 + rh / 2, on: app_steam, av: shown, s: 6, f: h13 * fr)
-            text "Steam" { at: rx + 14 * u, y5 + rh / 2; anchor: left center; size: 13 * u; weight: 600; width: colw - 58 * u; lines: 1; color: mix(faint, ink, app_steam); opacity: shown; family: "Space Grotesk" }
-            zone box r13 { from: rx, y5; size: colw, rh; corner: 9 * u; cursor: pointer; label: "Steam"; active: here > 0.5 }
-            on press r13 { app_steam = 1 - app_steam }
+            PRound(x: rx + 2.4 * u, y: y5 + 2.4 * u, w: colw - 4.8 * u, h: rh - 4.8 * u, r: 6.6 * u, s: 24, wd: 1.5 * u, c: mix(faint, mint, app_pywalfox), a: (0.45 + 0.4 * app_pywalfox) * shown, f: h13 * fr)
+            PSwitch(sx: rx + colw - 28 * u, sy: y5 + rh / 2, on: app_pywalfox, av: shown, s: 6, f: h13 * fr)
+            text "Pywalfox" { at: rx + 14 * u, y5 + rh / 2; anchor: left center; size: 13 * u; weight: 600; width: colw - 58 * u; lines: 1; color: mix(faint, ink, app_pywalfox); opacity: shown; family: "Space Grotesk" }
+            zone box r13 { from: rx, y5; size: colw, rh; corner: 9 * u; cursor: pointer; label: "Pywalfox"; active: here > 0.5 }
+            on press r13 { app_pywalfox = 1 - app_pywalfox }
 
-            let h14 = if(app_pywalfox > 0.5 or r14.hover > 0.5, 1, 0)
+            let h14 = if(app_gtk > 0.5 or r14.hover > 0.5, 1, 0)
             box { from: rx, y6; size: colw, rh; corner: 9 * u; color: mint; opacity: 6% * r14.hover * shown }
-            PRound(x: rx + 2.4 * u, y: y6 + 2.4 * u, w: colw - 4.8 * u, h: rh - 4.8 * u, r: 6.6 * u, s: 25, wd: 1.5 * u, c: mix(faint, mint, app_pywalfox), a: (0.45 + 0.4 * app_pywalfox) * shown, f: h14 * fr)
-            PSwitch(sx: rx + colw - 28 * u, sy: y6 + rh / 2, on: app_pywalfox, av: shown, s: 6, f: h14 * fr)
-            text "Pywalfox" { at: rx + 14 * u, y6 + rh / 2; anchor: left center; size: 13 * u; weight: 600; width: colw - 58 * u; lines: 1; color: mix(faint, ink, app_pywalfox); opacity: shown; family: "Space Grotesk" }
-            zone box r14 { from: rx, y6; size: colw, rh; corner: 9 * u; cursor: pointer; label: "Pywalfox"; active: here > 0.5 }
-            on press r14 { app_pywalfox = 1 - app_pywalfox }
+            PRound(x: rx + 2.4 * u, y: y6 + 2.4 * u, w: colw - 4.8 * u, h: rh - 4.8 * u, r: 6.6 * u, s: 25, wd: 1.5 * u, c: mix(faint, mint, app_gtk), a: (0.45 + 0.4 * app_gtk) * shown, f: h14 * fr)
+            PSwitch(sx: rx + colw - 28 * u, sy: y6 + rh / 2, on: app_gtk, av: shown, s: 6, f: h14 * fr)
+            text "GTK 3/4" { at: rx + 14 * u, y6 + rh / 2; anchor: left center; size: 13 * u; weight: 600; width: colw - 58 * u; lines: 1; color: mix(faint, ink, app_gtk); opacity: shown; family: "Space Grotesk" }
+            zone box r14 { from: rx, y6; size: colw, rh; corner: 9 * u; cursor: pointer; label: "GTK 3/4"; active: here > 0.5 }
+            on press r14 { app_gtk = 1 - app_gtk }
+
         }
 
-        text notice { at: left, top + 26 * u; anchor: left center; size: 11.5 * u; color: faint; opacity: shown; family: "Space Grotesk" }
-        box { at: left + slot_w / 2, top + slot_h - 22 * u; size: slot_w, 28 * u; corner: 15 * u; color: ink; opacity: (8% + 6% * rest_z.hover) * shown }
-        text "Restore originals" { at: left + slot_w / 2, top + slot_h - 22 * u; anchor: center; size: 13 * u; weight: 700; color: mix(ink, mint, rest_z.hover); opacity: shown; family: "Space Grotesk" }
-        zone box rest_z { at: left + slot_w / 2, top + slot_h - 22 * u; size: slot_w, 28 * u; corner: 15 * u; cursor: pointer; label: "Restore originals"; active: here > 0.5 }
+        text notice { at: left, top + 28 * u; anchor: left center; size: 11 * u; width: slot_w - 88 * u; lines: 1; color: faint; opacity: shown; family: "Space Grotesk" }
+        box { at: left + slot_w - 38 * u, top + 28 * u; size: 72 * u, 22 * u; corner: 11 * u; color: ink; opacity: (10% + 8% * rest_z.hover) * shown }
+        text "Restore" { at: left + slot_w - 38 * u, top + 28 * u; anchor: center; size: 12 * u; weight: 700; color: mix(ink, mint, rest_z.hover); opacity: shown; family: "Space Grotesk" }
+        zone box rest_z { at: left + slot_w - 38 * u, top + 28 * u; size: 72 * u, 22 * u; corner: 11 * u; cursor: pointer; label: "Restore originals"; active: here > 0.5 }
         on press rest_z { emit restore_originals }
     }
 }

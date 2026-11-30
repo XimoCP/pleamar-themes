@@ -80,6 +80,35 @@ local function luminance(value)
     return 0.2126 * r * 255 + 0.7152 * g * 255 + 0.0722 * b * 255
 end
 
+-- WCAG contrast, so a palette that looks fine on the shell (Milkbox's ink is a
+-- soft blue-grey) still gives app themes text that can be read.
+local function relative_luminance(value)
+    local function channel_of(c)
+        return c <= 0.03928 and c / 12.92 or ((c + 0.055) / 1.055) ^ 2.4
+    end
+    local r, g, b = hex_to_rgb(value)
+    return 0.2126 * channel_of(r) + 0.7152 * channel_of(g) + 0.0722 * channel_of(b)
+end
+
+local function contrast(first, second)
+    local a, b = relative_luminance(first), relative_luminance(second)
+    if a < b then a, b = b, a end
+    return (a + 0.05) / (b + 0.05)
+end
+
+-- Mix toward black or white a step at a time until the colour carries on that
+-- background. A colour that already does is returned untouched.
+local function ensure_contrast(colour, background, target)
+    if not colour or not background then return colour end
+    local toward = luminance(background) > 128 and "#000000" or "#ffffff"
+    local result = colour
+    for _ = 1, 9 do
+        if contrast(result, background) >= target then return result end
+        result = mix(result, toward, 0.12)
+    end
+    return result
+end
+
 -- Whether the palette is a light one. Vitreus themes are flat: `tint` is the
 -- surface the shell paints its panels with, so a bright tint means a light
 -- theme (Paper, Milk) and a dark tint a dark one (Glass, Cyber).
@@ -202,6 +231,14 @@ local function expand(raw, mode)
 
     local surface = tokens.surface or tokens.panel
     local background = tokens.background or tokens.deep
+    -- Text an app shows has to be readable on the surface it sits on: 4.5:1
+    -- for the main text, 3:1 for the dimmed one.
+    if tokens.on_surface and background then
+        tokens.on_surface = ensure_contrast(tokens.on_surface, background, 4.5)
+    end
+    if tokens.on_surface_variant and background then
+        tokens.on_surface_variant = ensure_contrast(tokens.on_surface_variant, background, 3)
+    end
     local outline = tokens.outline or tokens.off
     local on_surface = tokens.on_surface or tokens.ink
     if surface and background then
@@ -286,11 +323,14 @@ local function expand(raw, mode)
     -- are the darkest and the lightest of the palette, whatever its mode.
     local a, b = tokens.background or tokens.surface, tokens.on_surface or tokens.on_background
     if a and b then
-        if luminance(a) <= luminance(b) then
-            tokens.wal_background, tokens.wal_foreground = a, b
-        else
-            tokens.wal_background, tokens.wal_foreground = b, a
-        end
+        local bg, fg = a, b
+        if luminance(bg) > luminance(fg) then bg, fg = fg, bg end
+        -- A light theme's darkest role is often a mid grey (Milkbox's ink):
+        -- push it dark enough to carry light text, and the text light enough
+        -- to be read on it. A value already dark or light is left alone.
+        if luminance(bg) > 90 then bg = mix(bg, "#000000", 0.55) end
+        if luminance(fg) < 200 then fg = mix(fg, "#ffffff", 0.5) end
+        tokens.wal_background, tokens.wal_foreground = bg, fg
     end
     return tokens
 end
@@ -444,5 +484,7 @@ M.Palette = Palette
 M.render = render
 M.expand_path = expand_path
 M.detect_mode = detect_mode
+M.contrast = contrast
+M.ensure_contrast = ensure_contrast
 
 return M

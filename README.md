@@ -33,8 +33,9 @@ One switch per app, saved in the add-on's data folder
 restart. Switching an app off stops writing its files; it does not delete the
 last one, so the app keeps its colours.
 
-**GIMP, Steam and Pywalfox start off.** They are the three that take over a file
-the person may have set up themselves, so they wait for a deliberate switch.
+**GIMP, Steam, Pywalfox and GTK start off.** The first three take over a file
+the person may have set up themselves; GTK is off because Vitreus already paints
+GTK unless you switched its built-in skin off.
 
 ## What each app needs
 
@@ -51,12 +52,12 @@ reload by themselves.
 | opencode | `~/.config/opencode/themes/pleamar.json` | pick **Pleamar** in `/theme`, or `"theme": "pleamar"` in `opencode.json` | No: restart |
 | strata | `~/.config/strata/themes/pleamar.toml` | `theme = "pleamar"` in `settings.toml` | No: restart |
 | umbriel | `~/.config/umbriel/pleamar.toml` | add it to `[include]` in `~/.config/umbriel/config.toml` | No: `umbriel config validate` then reload |
-| KDE | `~/.local/share/color-schemes/pleamar.colors` | System Settings > Colours > **Pleamar** | No |
-| Qt 5/6 | `~/.config/qt5ct/colors/pleamar.conf`, `qt6ct/...` | pick **pleamar** in qt5ct/qt6ct > Appearance | No |
+| KDE / Qt 5/6 | `~/.local/share/color-schemes/pleamar.colors`, `~/.config/qt5ct/colors/pleamar.conf` and `qt6ct/...` | pick **Pleamar** in System Settings > Colours and **pleamar** in qt5ct/qt6ct > Appearance | No |
 | Zen | `<profile>/chrome/userChrome.css` and `userContent.css` | `toolkit.legacyUserProfileCustomizations.stylesheets = true` in `about:config`, then restart | No: restart Zen |
 | VS Code | `~/.vscode/extensions/pleamar.pleamartheme-1.0.0/` | Command Palette > **Preferences: Color Theme** > **Pleamar** | Partly: the workbench follows at once, some widgets need a reload |
 | GIMP | `~/.config/GIMP/<version>/gimp.css` | nothing: GIMP loads it as the user CSS | No: restart GIMP |
 | Steam | `…/steamui/skins/Material-Theme/css/main/colors/matugen.css` | install the Material skin | No: restart Steam |
+| GTK 3/4 | `~/.config/gtk-3.0/pleamar.css`, `gtk-4.0/pleamar.css` | `@import url("pleamar.css");` in your own `gtk.css` — only if you switch Vitreus's built-in skin off | No: reopen the app |
 | Pywalfox | `~/.cache/wal/colors.json` | install the [Pywalfox](https://github.com/Frewacom/pywalfox) extension and its native host; pick Light or Dark in its settings | Yes: the host watches the file |
 
 Pywalfox reads a pywal file, and those are always dark: `color0` is the
@@ -102,10 +103,12 @@ Noctalia-style palettes with explicit surfaces keep their authored values.
 
 ## GTK
 
-GTK is deliberately **not** a target. Vitreus already writes `gtk-3.0/gtk.css`
-and `gtk-4.0/gtk.css` from the same palette (`logic/gtk_skin.luau`), so a second
-file would only be a copy nobody imports. If you switch the built-in skin off,
-point GTK at any theme you like; this add-on will not fight it.
+Vitreus already writes `gtk-3.0/gtk.css` and `gtk-4.0/gtk.css` from the same
+palette (`logic/gtk_skin.luau`), so the add-on keeps its GTK target **off** by
+default: two skins writing GTK would only fight. Turn it on when the built-in
+skin is not what paints your apps — for example if your own `gtk.css` is an
+`@import url("pleamar.css");`. It writes that file, and only that file, with its
+marker; it never touches `gtk.css`.
 
 ## Templates and generated files
 

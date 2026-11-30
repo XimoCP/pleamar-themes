@@ -318,7 +318,7 @@ on("restore_originals", function()
         })
         enqueue(function(next)
             restore_plan(plan, function()
-                text.notice = "Originals restored. Switch off to stop writing."
+                text.notice = "Originals restored."
                 next()
             end)
         end)

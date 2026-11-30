@@ -12,8 +12,8 @@ return {
     { id = "strata", app = "strata", input = "strata/pleamar", file = "templates/strata/pleamar.toml", output = "$XDG_CONFIG_HOME/strata/themes/pleamar.toml", marker = "# pleamar-theme-engine" },
     { id = "neovim", app = "neovim", input = "neovim/pleamar", file = "templates/neovim/pleamar.lua", output = "$XDG_CONFIG_HOME/nvim/lua/pleamar.lua", marker = "-- pleamar-theme-engine" },
     { id = "btop", app = "btop", input = "btop/pleamar", file = "templates/btop/pleamar.theme", output = "$XDG_CONFIG_HOME/btop/themes/pleamar.theme", marker = "# pleamar-theme-engine", reload = "btop" },
-    { id = "kcolorscheme", app = "kde", input = "kde/pleamar", file = "templates/kde/pleamar.colors", output = "$XDG_DATA_HOME/color-schemes/pleamar.colors", marker = "# pleamar-theme-engine" },
-    { id = "qt", app = "qt", input = "qt/pleamar", file = "templates/qt/pleamar.conf", output = { "$XDG_CONFIG_HOME/qt5ct/colors/pleamar.conf", "$XDG_CONFIG_HOME/qt6ct/colors/pleamar.conf" }, marker = "# pleamar-theme-engine" },
+    { id = "kcolorscheme", app = "kdeqt", input = "kde/pleamar", file = "templates/kde/pleamar.colors", output = "$XDG_DATA_HOME/color-schemes/pleamar.colors", marker = "# pleamar-theme-engine" },
+    { id = "qt", app = "kdeqt", input = "qt/pleamar", file = "templates/qt/pleamar.conf", output = { "$XDG_CONFIG_HOME/qt5ct/colors/pleamar.conf", "$XDG_CONFIG_HOME/qt6ct/colors/pleamar.conf" }, marker = "# pleamar-theme-engine" },
     { id = "opencode", app = "opencode", input = "opencode/pleamar", file = "templates/opencode/pleamar.json", output = "$XDG_CONFIG_HOME/opencode/themes/pleamar.json", marker = "pleamar-theme-engine" },
     { id = "oh_my_posh", app = "ohmyposh", input = "oh-my-posh/pleamar-palette", file = "templates/oh-my-posh/pleamar-palette.json", output = "$XDG_CONFIG_HOME/oh-my-posh/pleamar-palette.json", marker = "pleamar-theme-engine" },
     { id = "fastfetch", app = "fastfetch", input = "fastfetch/pleamar", file = "templates/fastfetch/pleamar.jsonc", output = "$XDG_CONFIG_HOME/fastfetch/themes/pleamar.jsonc", marker = "// pleamar-theme-engine" },
@@ -24,5 +24,7 @@ return {
     { id = "vscode_manifest", app = "vscode", input = "vscode/manifest", file = "templates/vscode/manifest.json", output = "$HOME/.vscode/extensions/pleamar.pleamartheme-1.0.0/package.json", detect = "vscode", marker = "pleamar-theme-engine" },
     { id = "gimp", app = "gimp", input = "gimp/pleamar", file = "templates/gimp/pleamar.css", output = "$XDG_CONFIG_HOME/GIMP/{{gimp_version}}/gimp.css", detect = "gimp_version", marker = "/* pleamar-theme-engine */", takeover = true },
     { id = "steam", app = "steam", input = "steam/pleamar", file = "templates/steam/pleamar.css", output = "$HOME/.steam/steam/steamui/skins/Material-Theme/css/main/colors/matugen.css", detect = "steam_skin", marker = "/* pleamar-theme-engine */", takeover = true },
+    { id = "gtk3", app = "gtk", input = "gtk/pleamar", file = "templates/gtk/pleamar.css", output = "$XDG_CONFIG_HOME/gtk-3.0/pleamar.css", marker = "/* pleamar-theme-engine */" },
+    { id = "gtk4", app = "gtk", input = "gtk/pleamar", file = "templates/gtk/pleamar.css", output = "$XDG_CONFIG_HOME/gtk-4.0/pleamar.css", marker = "/* pleamar-theme-engine */" },
     { id = "pywalfox", app = "pywalfox", input = "pywalfox/pleamar", file = "templates/pywalfox/pleamar.json", output = "$XDG_CACHE_HOME/wal/colors.json", marker = "pleamar-theme-engine", takeover = true },
 }
