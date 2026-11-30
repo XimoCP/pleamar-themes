@@ -8,9 +8,9 @@ automatically: pushing, tagging and opening the PR are separate decisions.
 
 Pleamar Themes is a Luau Vitreus add-on that turns the shell's palette into
 theme files for the rest of the desktop — kitty, KDE, Qt, btop, Neovim, strata,
-opencode, oh-my-posh, fastfetch, umbriel, Firefox (Pywalfox), VS Code, GIMP,
-Steam and Zen's CSS — using the `pal_*` facts Vitreus already pushes, with a
-panel that says which apps it may touch.
+opencode, oh-my-posh, fastfetch, umbriel, Firefox (Pywalfox), GIMP, Steam and
+Zen's CSS — using the `pal_*` facts Vitreus already pushes, with a panel that
+says which apps it may touch and which variant they get.
 
 ## Why an add-on
 
@@ -32,15 +32,22 @@ Body:
 > A new bundled add-on, `addons/pleamar-themes/`, that renders app theme files
 > from the palette Vitreus pushes as `pal_*` facts. It covers kitty, KDE, Qt
 > 5/6, btop, Neovim, strata, opencode, oh-my-posh, fastfetch, umbriel, Pywalfox,
-> VS Code, GIMP, Steam and Zen's CSS.
+> GIMP, Steam and Zen's CSS.
 >
 > **The panel**
 >
-> A drawer with one `PSwitch` per app, drawn to `addons/_template_drawer/STYLE.md`
-> (pencil switches, the shell's margins, the content arriving as the Control
-> Center's does). The choices are kept in the add-on's data folder
-> (`settings.json`), so they survive a restart. GIMP, Steam and Pywalfox start
-> off: they are the three that take over a file the person may own.
+> A drawer with one `PSwitch` per app (fourteen, seven to a column), drawn to
+> `addons/_template_drawer/STYLE.md` (pencil switches, the shell's margins, the
+> content arriving as the Control Center's does). The choices are kept in the
+> add-on's data folder (`settings.json`), so they survive a restart. GIMP,
+> Steam and Pywalfox start off: they are the three that take over a file the
+> person may own. GTK starts off too, because Vitreus already paints it.
+>
+> At the top, four words pick the variant the apps get: **Theme** (follow the
+> palette), **Auto** (light 07:00–19:59, dark the rest), **Light** and **Dark**
+> (force one). Forcing Dark turns the palette over — its darkest role becomes
+> the ground with its own hue, its lightest the text — rather than inventing a
+> grey.
 >
 > **Never overwriting a file it did not write**
 >
@@ -56,22 +63,25 @@ Body:
 > **Light themes**
 >
 > The mode comes from the palette (`tint`): Paper and Milk get near-white
-> surfaces derived from the tint with the palette's ink as text; the VS Code
-> theme's `type` and its manifest's `uiTheme` follow the same decision.
+> surfaces derived from the tint with the palette's ink as text. Text is pushed
+> to a readable contrast (4.5:1, 3:1 for the dimmed one), because some themes are
+> softer than small type can afford; Milkbox's `ink` is `#6c7390`.
 >
 > **Leftovers from the Noctalia port**
 >
-> Zen writes into the profile's `chrome/` folder, not `~/.cache/noctalia/`. VS
-> Code gets a real extension: `package.json` with a `contributes.themes` entry
-> beside the theme JSON. GTK is dropped: Vitreus already writes
-> `gtk-3.0/gtk.css` and `gtk-4.0/gtk.css` from the same palette, and the README
-> says so.
+> Zen writes into the profile's `chrome/` folder, not `~/.cache/noctalia/`.
+> VS Code is dropped: without an extension installed and chosen it did nothing,
+> so the target and its manifest are gone. GTK becomes an opt-in switch (off by
+> default): Vitreus already writes `gtk-3.0/gtk.css` and `gtk-4.0/gtk.css`, and
+> the target is only for people whose own `gtk.css` imports `pleamar.css` — the
+> README says so.
 >
 > **README**
 >
 > A table per app: the file it writes, what to set once, and whether it changes
-> live. btop is the one that reloads by itself: the add-on sends it `SIGUSR1`
-> (`pkill -USR1 -x btop` is the only `pkill` it runs).
+> live. btop reloads by itself (the add-on sends it `SIGUSR1`; `pkill -USR1 -x
+> btop` is the only `pkill` it runs), and Pywalfox is told which of its modes to
+> use (`pywalfox light` / `pywalfox dark`) so Firefox follows the panel's choice.
 >
 > **`templates.luau`**
 >
@@ -88,14 +98,28 @@ Body:
 > - `lua5.4 tests/test_engine.lua`, `tests/test_addon.lua` and
 >   `tests/test_addon_takeover.lua`: pass
 > - Live on pleamar 0.7.31: switching to Paper renders light files (kitty
->   `#f3f3f1`, VS Code `type: light`, GIMP `#f9f9f8`) and switching back restores
->   the dark ones; the panel draws on the monitor the shell names only.
+>   `#f3f3f1`, GIMP `#f9f9f8`, Pywalfox `color0` light) and switching back
+>   restores the dark ones; forcing Dark on Milkbox gives `#16171d` with white
+>   text and the same accent; the panel draws on the monitor the shell names only.
 >
 > **Notes**
 >
 > The add-on is a background scene with a panel: it draws nothing while the
 > panel is shut. The repo also carries the source templates, the generator, the
 > Lua tests and a screenshot.
+>
+> Two of the shared pieces differ from `addons/_template_drawer/` on purpose, and
+> the reason is written at the top of each: `addon-pencil.plm` draws the switch's
+> off state as `vitreus.plm`'s `SettingsSwitch` does (two hollow bands and an
+> `ink` ring, not one thick band and a `faint` ring), and `addon-theme.plm` insets
+> the picker's thumb by 1 u instead of 2 u. Both are one-line changes if you would
+> rather fold them into the template.
+>
+> Seen while testing, not part of this PR: in a light theme the Milk raise casts
+> its shadow with `deep`, which Milkbox sets to `#a3acc2` — pale enough that
+> panels do not separate from a white window; and the GTK skin shades with
+> `rgba(deep, 0.30)`, so it has the same problem. A shadow tinted from the
+> palette's ink fixes both.
 
 ## Publish checklist
 
