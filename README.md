@@ -83,6 +83,8 @@ button before switching it off, or put the copies back by hand with `mv`.
 
 ## Light and dark themes
 
+![The same panel on Paper, a light theme](docs/panel-paper.png)
+
 The mode comes from the palette itself: a bright `tint` (Paper, Milk) means the
 shell is light, and the apps get near-white surfaces derived from that tint with
 the palette's ink as text. A dark `tint` (Glass, Cyber) keeps the quiet dark
