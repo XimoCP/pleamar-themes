@@ -98,6 +98,15 @@ in the panel instead of the hour; without that command it keeps its own setting.
 
 GIMP's version is read from `~/.config/GIMP/`, never assumed.
 
+**Most of these apps read their theme file only when they start.** Changing the
+Vitreus theme rewrites the files at once, but a window that is already open
+keeps the colours it read: open a new one (kitty), reopen the app (Files, GIMP,
+Steam, Zen, umbriel), reload it where it has a command (Neovim:
+`:lua require("pleamar").setup()`, btop: quit and start it again), or pick the
+theme again (opencode, qt5ct/qt6ct, KDE). Only Pywalfox follows on its own,
+because its native host watches `~/.cache/wal/colors.json`. The **Live** column
+above says which is which.
+
 ## Files it takes over
 
 Every file the add-on writes carries a marker. A file **without** the marker is
