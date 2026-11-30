@@ -57,7 +57,14 @@ reload by themselves.
 | VS Code | `~/.vscode/extensions/pleamar.pleamartheme-1.0.0/` | Command Palette > **Preferences: Color Theme** > **Pleamar** | Partly: the workbench follows at once, some widgets need a reload |
 | GIMP | `~/.config/GIMP/<version>/gimp.css` | nothing: GIMP loads it as the user CSS | No: restart GIMP |
 | Steam | `…/steamui/skins/Material-Theme/css/main/colors/matugen.css` | install the Material skin | No: restart Steam |
-| Pywalfox | `~/.cache/wal/colors.json` | install the [Pywalfox](https://github.com/Frewacom/pywalfox) extension and its native host | Yes: the host watches the file |
+| Pywalfox | `~/.cache/wal/colors.json` | install the [Pywalfox](https://github.com/Frewacom/pywalfox) extension and its native host; pick Light or Dark in its settings | Yes: the host watches the file |
+
+Pywalfox reads a pywal file, and those are always dark: `color0` is the
+background and `color7`/`color15` the text. The add-on keeps that shape in light
+themes too (the darkest and lightest colours of the palette), because Pywalfox
+derives its own light mode from it — writing the light palette straight in gave
+it white text on a white tab. Which mode it uses is Pywalfox's own setting:
+Light, Dark, or Auto (by the hour).
 
 Zen, Steam and VS Code are only written when they are found on the machine (a
 Zen profile with `prefs.js`, the Material skin folder, `~/.vscode/extensions`);

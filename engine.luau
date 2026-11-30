@@ -278,6 +278,20 @@ local function expand(raw, mode)
         local bright = "terminal_bright_" .. suffix
         if tokens[bright] == nil then tokens[bright] = mix(tokens[name], on_surface or "#ffffff", 0.35) end
     end
+
+    -- Pywalfox reads a pywal file, and pywal files are always dark: `color0` is
+    -- the background and `color15` the text. Its own light mode derives the
+    -- light UI from those (background from `color7`, text from `color0`), so a
+    -- light palette written straight in would give white on white. These two
+    -- are the darkest and the lightest of the palette, whatever its mode.
+    local a, b = tokens.background or tokens.surface, tokens.on_surface or tokens.on_background
+    if a and b then
+        if luminance(a) <= luminance(b) then
+            tokens.wal_background, tokens.wal_foreground = a, b
+        else
+            tokens.wal_background, tokens.wal_foreground = b, a
+        end
+    end
     return tokens
 end
 

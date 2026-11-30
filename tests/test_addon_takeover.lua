@@ -123,6 +123,14 @@ check("steam taken over", (read(steam) or ""):find("pleamar-theme-engine", 1, tr
 check("steam backup kept", read(steam .. ".pleamar-orig") == "foreign steam\n")
 check("pywalfox taken over", (read(pywal) or ""):find('"__engine"', 1, true) ~= nil)
 check("pywalfox backup kept", read(pywal .. ".pleamar-orig") == '{"special": {"background": "#123456"}}\n')
+-- Pywalfox derives its own light mode from a pywal file: color0 dark, color7/15 light.
+local pytext = read(pywal) or ""
+local c0 = pytext:match('"color0":%s*"([^"]+)"')
+local c7 = pytext:match('"color7":%s*"([^"]+)"')
+local c15 = pytext:match('"color15":%s*"([^"]+)"')
+check("pywalfox color0 is dark", c0 and E.luminance(c0) < 60)
+check("pywalfox color7 is light", c7 and E.luminance(c7) > 180)
+check("pywalfox color15 is light", c15 and E.luminance(c15) > 180)
 check("kitty still foreign", read(xdg .. "/kitty/themes/pleamar.conf") == "foreign kitty\n")
 
 -- A second pass over an already-owned file must not touch the backup.

@@ -49,6 +49,11 @@ eq("light surface is lighter", E.luminance(light:token("surface")) > E.luminance
 eq("light text is dark", E.luminance(light:token("on_surface")) < 90, true)
 eq("light terminal background", E.luminance(light:token("terminal_background")) > 220, true)
 eq("light accent kept", light:token("primary"), "#6a90c9")
+-- Pywalfox is fed a pywal file: dark background and light text in both modes
+eq("pywal dark bg on a dark theme", E.luminance(p:token("wal_background")) < 60, true)
+eq("pywal light text on a dark theme", E.luminance(p:token("wal_foreground")) > 180, true)
+eq("pywal dark bg on a light theme", E.luminance(light:token("wal_background")) < 90, true)
+eq("pywal light text on a light theme", E.luminance(light:token("wal_foreground")) > 200, true)
 eq("light theme type", E.render('"type": "{{theme_type}}"', light), '"type": "light"')
 eq("light ui theme", E.render('"uiTheme": "{{ui_theme}}"', light), '"uiTheme": "vs"')
 eq("dark theme type", E.render('"type": "{{theme_type}}"', p), '"type": "dark"')
