@@ -68,6 +68,7 @@ local listings = {
     [home .. "/.steam/steam/steamui/skins"] = "Material-Theme\n",
     [home .. "/.zen"] = "work.default\n",
     [home .. "/.zen/work.default"] = "prefs.js\nchrome\n",
+    [home .. "/.vscode/extensions"] = "pleamar.pleamartheme-1.0.0\n",
 }
 
 run = function(program, args, cb)

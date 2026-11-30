@@ -143,15 +143,26 @@ local function find_zen_profile(done)
     next_root()
 end
 
+-- VS Code keeps its extensions under ~/.vscode: no folder, no VS Code, and no
+-- extension tree invented for it.
+local function find_vscode(done)
+    run("ls", { ENV.HOME .. "/.vscode/extensions" }, function(_, code)
+        done(code == 0 and "yes" or nil)
+    end)
+end
+
 local function detect(done)
     find_gimp_version(function(version)
         find_steam_skin(function(skin)
             find_zen_profile(function(profile)
-                done({
-                    gimp_version = version,
-                    steam_skin = skin,
-                    zen_profile = profile,
-                })
+                find_vscode(function(vscode)
+                    done({
+                        gimp_version = version,
+                        steam_skin = skin,
+                        zen_profile = profile,
+                        vscode = vscode,
+                    })
+                end)
             end)
         end)
     end)

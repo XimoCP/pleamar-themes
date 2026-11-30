@@ -59,9 +59,9 @@ reload by themselves.
 | Steam | `…/steamui/skins/Material-Theme/css/main/colors/matugen.css` | install the Material skin | No: restart Steam |
 | Pywalfox | `~/.cache/wal/colors.json` | install the [Pywalfox](https://github.com/Frewacom/pywalfox) extension and its native host | Yes: the host watches the file |
 
-Zen and Steam are only written when they are found on the machine (a Zen profile
-with `prefs.js`, the Material skin folder); GIMP's version is read from
-`~/.config/GIMP/`, never assumed.
+Zen, Steam and VS Code are only written when they are found on the machine (a
+Zen profile with `prefs.js`, the Material skin folder, `~/.vscode/extensions`);
+GIMP's version is read from `~/.config/GIMP/`, never assumed.
 
 ## Files it takes over
 
