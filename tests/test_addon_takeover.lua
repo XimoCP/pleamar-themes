@@ -89,6 +89,8 @@ run = function(program, args, cb)
         if f then out = f:read("*a") or ""; f:close(); code = 0 else out = ""; code = 1 end
     elseif program == "ls" then
         if listings[args[1]] then out = listings[args[1]] else code = 1 end
+    elseif program == "pywalfox" then
+        code = 0
     elseif program == "date" then
         out = "05\n"
     elseif program == "awww" then

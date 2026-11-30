@@ -20,11 +20,9 @@ return {
     { id = "umbriel", app = "umbriel", input = "umbriel/pleamar", file = "templates/umbriel/pleamar.toml", output = "$XDG_CONFIG_HOME/umbriel/pleamar.toml", marker = "# pleamar-theme-engine" },
     { id = "zen_chrome", app = "zen", input = "zen-browser/pleamar-userChrome", file = "templates/zen-browser/pleamar-userChrome.css", output = "{{zen_profile}}/chrome/userChrome.css", detect = "zen_profile", marker = "/* pleamar-theme-engine */" },
     { id = "zen_content", app = "zen", input = "zen-browser/pleamar-userContent", file = "templates/zen-browser/pleamar-userContent.css", output = "{{zen_profile}}/chrome/userContent.css", detect = "zen_profile", marker = "/* pleamar-theme-engine */" },
-    { id = "vscode", app = "vscode", input = "vscode/pleamar", file = "templates/vscode/pleamar.json", output = "$HOME/.vscode/extensions/pleamar.pleamartheme-1.0.0/themes/pleamar-color-theme.json", detect = "vscode", marker = "pleamar-theme-engine" },
-    { id = "vscode_manifest", app = "vscode", input = "vscode/manifest", file = "templates/vscode/manifest.json", output = "$HOME/.vscode/extensions/pleamar.pleamartheme-1.0.0/package.json", detect = "vscode", marker = "pleamar-theme-engine" },
     { id = "gimp", app = "gimp", input = "gimp/pleamar", file = "templates/gimp/pleamar.css", output = "$XDG_CONFIG_HOME/GIMP/{{gimp_version}}/gimp.css", detect = "gimp_version", marker = "/* pleamar-theme-engine */", takeover = true },
     { id = "steam", app = "steam", input = "steam/pleamar", file = "templates/steam/pleamar.css", output = "$HOME/.steam/steam/steamui/skins/Material-Theme/css/main/colors/matugen.css", detect = "steam_skin", marker = "/* pleamar-theme-engine */", takeover = true },
     { id = "gtk3", app = "gtk", input = "gtk/pleamar", file = "templates/gtk/pleamar.css", output = "$XDG_CONFIG_HOME/gtk-3.0/pleamar.css", marker = "/* pleamar-theme-engine */" },
     { id = "gtk4", app = "gtk", input = "gtk/pleamar", file = "templates/gtk/pleamar.css", output = "$XDG_CONFIG_HOME/gtk-4.0/pleamar.css", marker = "/* pleamar-theme-engine */" },
-    { id = "pywalfox", app = "pywalfox", input = "pywalfox/pleamar", file = "templates/pywalfox/pleamar.json", output = "$XDG_CACHE_HOME/wal/colors.json", marker = "pleamar-theme-engine", takeover = true },
+    { id = "pywalfox", app = "pywalfox", input = "pywalfox/pleamar", file = "templates/pywalfox/pleamar.json", output = "$XDG_CACHE_HOME/wal/colors.json", marker = "pleamar-theme-engine", takeover = true, reload = "pywalfox" },
 }

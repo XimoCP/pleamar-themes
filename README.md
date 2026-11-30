@@ -2,7 +2,7 @@
 
 A Vitreus add-on that turns the shell's palette into theme files for the rest of
 the desktop: kitty, KDE, Qt 5/6, btop, Neovim, strata, opencode, oh-my-posh,
-fastfetch, umbriel, Pywalfox (Firefox), VS Code, GIMP, Steam and Zen's CSS.
+fastfetch, umbriel, Pywalfox (Firefox), GIMP, Steam and Zen's CSS.
 
 ![The add-on's panel: one switch per app](docs/panel.png)
 
@@ -33,6 +33,19 @@ One switch per app, saved in the add-on's data folder
 restart. Switching an app off stops writing its files; it does not delete the
 last one, so the app keeps its colours.
 
+The four words at the top choose which variant the apps get:
+
+- **Theme** — follow the palette: a light shell theme (Paper, Milkbox) gives
+  light apps, a dark one (Glass, Cyber) gives dark apps.
+- **Auto** — light from 07:00 to 19:59 and dark the rest of the day, checked
+  every ten minutes while the add-on runs.
+- **Light** and **Dark** — force one, whatever the shell is doing. Handy for a
+  white bar over dark windows, or the other way round.
+
+A forced **Dark** is the palette turned over, not a grey: its darkest role
+becomes the background (same hue) and its lightest the text, with the accents
+untouched.
+
 **GIMP, Steam, Pywalfox and GTK start off.** The first three take over a file
 the person may have set up themselves; GTK is off because Vitreus already paints
 GTK unless you switched its built-in skin off.
@@ -54,7 +67,6 @@ reload by themselves.
 | umbriel | `~/.config/umbriel/pleamar.toml` | add it to `[include]` in `~/.config/umbriel/config.toml` | No: `umbriel config validate` then reload |
 | KDE / Qt 5/6 | `~/.local/share/color-schemes/pleamar.colors`, `~/.config/qt5ct/colors/pleamar.conf` and `qt6ct/...` | pick **Pleamar** in System Settings > Colours and **pleamar** in qt5ct/qt6ct > Appearance | No |
 | Zen | `<profile>/chrome/userChrome.css` and `userContent.css` | `toolkit.legacyUserProfileCustomizations.stylesheets = true` in `about:config`, then restart | No: restart Zen |
-| VS Code | `~/.vscode/extensions/pleamar.pleamartheme-1.0.0/` | Command Palette > **Preferences: Color Theme** > **Pleamar** | Partly: the workbench follows at once, some widgets need a reload |
 | GIMP | `~/.config/GIMP/<version>/gimp.css` | nothing: GIMP loads it as the user CSS | No: restart GIMP |
 | Steam | `…/steamui/skins/Material-Theme/css/main/colors/matugen.css` | install the Material skin | No: restart Steam |
 | GTK 3/4 | `~/.config/gtk-3.0/pleamar.css`, `gtk-4.0/pleamar.css` | `@import url("pleamar.css");` in your own `gtk.css` — only if you switch Vitreus's built-in skin off | No: reopen the app |
@@ -64,11 +76,10 @@ Pywalfox reads a pywal file, and those are always dark: `color0` is the
 background and `color7`/`color15` the text. The add-on keeps that shape in light
 themes too (the darkest and lightest colours of the palette), because Pywalfox
 derives its own light mode from it — writing the light palette straight in gave
-it white text on a white tab. Which mode it uses is Pywalfox's own setting:
-Light, Dark, or Auto (by the hour).
+it white text on a white tab. The add-on also tells Pywalfox which of its modes to use (`pywalfox light` or
+`pywalfox dark`, from the `pywalfox` command), so Firefox follows the mode picked
+in the panel instead of the hour; without that command it keeps its own setting.
 
-Zen, Steam and VS Code are only written when they are found on the machine (a
-Zen profile with `prefs.js`, the Material skin folder, `~/.vscode/extensions`);
 GIMP's version is read from `~/.config/GIMP/`, never assumed.
 
 ## Files it takes over
@@ -96,7 +107,6 @@ button before switching it off, or put the copies back by hand with `mv`.
 The mode comes from the palette itself: a bright `tint` (Paper, Milk) means the
 shell is light, and the apps get near-white surfaces derived from that tint with
 the palette's ink as text. A dark `tint` (Glass, Cyber) keeps the quiet dark
-surfaces. The VS Code theme's `type` and its manifest's `uiTheme` follow the
 same decision.
 
 Noctalia-style palettes with explicit surfaces keep their authored values.

@@ -177,26 +177,15 @@ local function find_zen_profile(done)
     next_root()
 end
 
--- VS Code keeps its extensions under ~/.vscode: no folder, no VS Code, and no
--- extension tree invented for it.
-local function find_vscode(done)
-    run("ls", { ENV.HOME .. "/.vscode/extensions" }, function(_, code)
-        done(code == 0 and "yes" or nil)
-    end)
-end
-
 local function detect(done)
     find_gimp_version(function(version)
         find_steam_skin(function(skin)
             find_zen_profile(function(profile)
-                find_vscode(function(vscode)
-                    done({
-                        gimp_version = version,
-                        steam_skin = skin,
-                        zen_profile = profile,
-                        vscode = vscode,
-                    })
-                end)
+                done({
+                    gimp_version = version,
+                    steam_skin = skin,
+                    zen_profile = profile,
+                })
             end)
         end)
     end)
@@ -309,15 +298,23 @@ local function apply()
                         env = ENV, config_dir = DATA, image = image,
                         enabled = settings, detect = found,
                     })
-                    local reload = false
+                    local reload_btop, reload_pywalfox = false, nil
                     for _, item in ipairs(plan) do
                         write_item(item)
-                        if item.reload == "btop" then reload = true end
+                        if item.reload == "btop" then reload_btop = true end
+                        if item.reload == "pywalfox" then reload_pywalfox = palette.active end
                     end
-                    if reload then
+                    if reload_btop then
                         -- btop re-reads its theme on SIGUSR1, so an open one follows.
                         enqueue(function(step)
                             run("pkill", { "-USR1", "-x", "btop" }, function() step() end)
+                        end)
+                    end
+                    if reload_pywalfox then
+                        -- Pywalfox's own light/dark switch, so Firefox follows this mode
+                        -- instead of the hour. Its pywal file stays dark-shaped either way.
+                        enqueue(function(step)
+                            run("pywalfox", { reload_pywalfox }, function() step() end)
                         end)
                     end
                     next()

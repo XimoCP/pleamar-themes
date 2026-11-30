@@ -68,7 +68,6 @@ local listings = {
     [home .. "/.steam/steam/steamui/skins"] = "Material-Theme\n",
     [home .. "/.zen"] = "work.default\n",
     [home .. "/.zen/work.default"] = "prefs.js\nchrome\n",
-    [home .. "/.vscode/extensions"] = "pleamar.pleamartheme-1.0.0\n",
 }
 
 run = function(program, args, cb)
@@ -88,6 +87,8 @@ run = function(program, args, cb)
         if f then out = f:read("*a") or ""; f:close(); code = 0 else out = ""; code = 1 end
     elseif program == "ls" then
         if listings[args[1]] then out = listings[args[1]] else code = 1 end
+    elseif program == "pywalfox" then
+        code = 0
     elseif program == "date" then
         out = "05\n"
     elseif program == "awww" then
@@ -129,9 +130,6 @@ check("gimp off, no backup", read(xdg .. "/GIMP/3.2/gimp.css.pleamar-orig") == n
 check("steam off, original kept", read(home .. "/.steam/steam/steamui/skins/Material-Theme/css/main/colors/matugen.css") == "foreign steam\n")
 check("pywalfox off, pywal kept", read(cache .. "/wal/colors.json") == '{"special": {"background": "#123456"}}\n')
 check("gtk no longer written", read(xdg .. "/gtk-3.0/pleamar.css") == nil)
-check("vscode theme", (read(home .. "/.vscode/extensions/pleamar.pleamartheme-1.0.0/themes/pleamar-color-theme.json") or ""):find('"__engine"', 1, true) ~= nil)
-check("vscode manifest", (read(home .. "/.vscode/extensions/pleamar.pleamartheme-1.0.0/package.json") or ""):find('"uiTheme": "vs-dark"', 1, true) ~= nil)
-check("vscode manifest path", (read(home .. "/.vscode/extensions/pleamar.pleamartheme-1.0.0/package.json") or ""):find("./themes/pleamar-color-theme.json", 1, true) ~= nil)
 check("zen chrome written", (read(home .. "/.zen/work.default/chrome/userChrome.css") or ""):find("pleamar-theme-engine", 1, true) ~= nil)
 check("zen content written", (read(home .. "/.zen/work.default/chrome/userContent.css") or ""):find("pleamar-theme-engine", 1, true) ~= nil)
 check("no noctalia path", read(cache .. "/noctalia/zen-browser/pleamar-userChrome.css") == nil)
@@ -140,16 +138,19 @@ check("gimp fact off", fact.app_gimp == 0)
 check("kitty fact on", fact.app_kitty == 1)
 
 -- The mode: Theme follows the palette, Light and Dark force one variant.
-local theme_path = home .. "/.vscode/extensions/pleamar.pleamartheme-1.0.0/themes/pleamar-color-theme.json"
-check("theme mode follows the palette", (read(theme_path) or ""):find('"type": "dark"', 1, true) ~= nil)
+local theme_path = xdg .. "/opencode/themes/pleamar.json"
+local function theme_bg()
+    return (read(theme_path) or ""):match('"background":%s*"([^"]+)"')
+end
+check("theme mode follows the palette", theme_bg() ~= nil and E.luminance(theme_bg()) < 60)
 handlers["fact:mode_k"](2)   -- 0 Theme, 1 Auto, 2 Light, 3 Dark
-check("light forced", (read(theme_path) or ""):find('"type": "light"', 1, true) ~= nil)
+check("light forced", theme_bg() ~= nil and E.luminance(theme_bg()) > 200)
 check("mode saved", store["settings.json"].mode == "light")
 handlers["fact:mode_k"](3)
-check("dark forced", (read(theme_path) or ""):find('"type": "dark"', 1, true) ~= nil)
+check("dark forced", theme_bg() ~= nil and E.luminance(theme_bg()) < 60)
 check("mode saved dark", store["settings.json"].mode == "dark")
 handlers["fact:mode_k"](0)
-check("back to the palette", (read(theme_path) or ""):find('"type": "dark"', 1, true) ~= nil)
+check("back to the palette", theme_bg() ~= nil and E.luminance(theme_bg()) < 60)
 
 -- Switching an app off in the panel persists the choice and stops its writes.
 handlers["fact:app_kitty"](0)

@@ -14,7 +14,6 @@ return {
     { id = "umbriel", label = "umbriel" },
     { id = "kdeqt", label = "KDE / Qt" },
     { id = "zen", label = "Zen" },
-    { id = "vscode", label = "VS Code" },
     { id = "gimp", label = "GIMP", off = true },
     { id = "steam", label = "Steam", off = true },
     { id = "pywalfox", label = "Pywalfox", off = true },

@@ -56,9 +56,6 @@ eq("pywal dark bg on a dark theme", E.luminance(p:token("wal_background")) < 60,
 eq("pywal light text on a dark theme", E.luminance(p:token("wal_foreground")) > 180, true)
 eq("pywal dark bg on a light theme", E.luminance(light:token("wal_background")) < 90, true)
 eq("pywal light text on a light theme", E.luminance(light:token("wal_foreground")) > 200, true)
-eq("light theme type", E.render('"type": "{{theme_type}}"', light), '"type": "light"')
-eq("light ui theme", E.render('"uiTheme": "{{ui_theme}}"', light), '"uiTheme": "vs"')
-eq("dark theme type", E.render('"type": "{{theme_type}}"', p), '"type": "dark"')
 
 -- Forcing dark on a light palette turns the same colours over: the darkest role
 -- is the ground and the lightest the text, accents untouched.

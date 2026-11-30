@@ -399,8 +399,6 @@ local function render(text, palette, mode, image)
     text = text:gsub("{{%s*colors%.([%w_]+)%.([%w_]+)%.([%w_]+)%s*}}",
         function(token, token_mode, fmt) return pick(token, token_mode, fmt) end)
     text = text:gsub("{{%s*image%s*}}", image or "")
-    text = text:gsub("{{%s*theme_type%s*}}", palette.active == "light" and "light" or "dark")
-    text = text:gsub("{{%s*ui_theme%s*}}", palette.active == "light" and "vs" or "vs-dark")
     return text
 end
 
