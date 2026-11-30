@@ -89,6 +89,8 @@ run = function(program, args, cb)
         if f then out = f:read("*a") or ""; f:close(); code = 0 else out = ""; code = 1 end
     elseif program == "ls" then
         if listings[args[1]] then out = listings[args[1]] else code = 1 end
+    elseif program == "date" then
+        out = "05\n"
     elseif program == "awww" then
         out = "image: /tmp/wall.jpg\n"
     elseif program == "pkill" then
@@ -102,6 +104,7 @@ end
 local handlers = {}
 on = function(name, fn) handlers[name] = fn end
 after = function(_, fn) fn() end
+every = function() end
 require = function(name) return dofile(name .. ".luau") end
 
 -- The files the add-on is allowed to take over, and one it is not.

@@ -88,6 +88,8 @@ run = function(program, args, cb)
         if f then out = f:read("*a") or ""; f:close(); code = 0 else out = ""; code = 1 end
     elseif program == "ls" then
         if listings[args[1]] then out = listings[args[1]] else code = 1 end
+    elseif program == "date" then
+        out = "05\n"
     elseif program == "awww" then
         out = "image: /tmp/wall.jpg\n"
     elseif program == "pkill" then
@@ -101,6 +103,7 @@ end
 local handlers = {}
 on = function(name, fn) handlers[name] = fn end
 after = function(_, fn) fn() end
+every = function() end
 require = function(name) return dofile(name .. ".luau") end
 
 -- Foreign files the add-on must not touch without a switch: kitty has no
@@ -135,6 +138,18 @@ check("no noctalia path", read(cache .. "/noctalia/zen-browser/pleamar-userChrom
 check("settings written", store["settings.json"] ~= nil and store["settings.json"].apps.gimp == false)
 check("gimp fact off", fact.app_gimp == 0)
 check("kitty fact on", fact.app_kitty == 1)
+
+-- The mode: Theme follows the palette, Light and Dark force one variant.
+local theme_path = home .. "/.vscode/extensions/pleamar.pleamartheme-1.0.0/themes/pleamar-color-theme.json"
+check("theme mode follows the palette", (read(theme_path) or ""):find('"type": "dark"', 1, true) ~= nil)
+handlers["fact:mode_k"](2)   -- 0 Theme, 1 Auto, 2 Light, 3 Dark
+check("light forced", (read(theme_path) or ""):find('"type": "light"', 1, true) ~= nil)
+check("mode saved", store["settings.json"].mode == "light")
+handlers["fact:mode_k"](3)
+check("dark forced", (read(theme_path) or ""):find('"type": "dark"', 1, true) ~= nil)
+check("mode saved dark", store["settings.json"].mode == "dark")
+handlers["fact:mode_k"](0)
+check("back to the palette", (read(theme_path) or ""):find('"type": "dark"', 1, true) ~= nil)
 
 -- Switching an app off in the panel persists the choice and stops its writes.
 handlers["fact:app_kitty"](0)

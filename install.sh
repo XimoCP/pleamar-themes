@@ -7,7 +7,7 @@ src="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 dest="${XDG_CONFIG_HOME:-$HOME/.config}/pleamar/vitreus-addons/pleamar-themes"
 
 files=(addon.toml pleamarthemes.plm pleamarthemes.luau engine.luau catalog.luau
-       apps.luau templates.luau addon-palette.plm addon-pencil.plm icon.svg
+       apps.luau templates.luau addon-palette.plm addon-pencil.plm addon-theme.plm icon.svg
        LICENSE README.md)
 
 mkdir -p "$dest"

@@ -24,15 +24,15 @@ eq("rgba", E.format_color("#122a33", "rgba"), "18,42,51,255")
 
 -- palette expansion
 local p = E.Palette.new(fixture, "dark")
-eq("background", p:token("background"), "#161b1d")
-eq("surface", p:token("surface"), "#222628")
+eq("background", p:token("background"), "#121d21")
+eq("surface", p:token("surface"), "#1d282c")
 eq("on_surface", p:token("on_surface"), "#f5f9fa")
 eq("dark text contrast", E.contrast(p:token("on_surface"), p:token("background")) >= 4.5, true)
 eq("primary", p:token("primary"), "#fff2ea")
 eq("secondary", p:token("secondary"), "#fff2ea")
 eq("tertiary", p:token("tertiary"), "#ffd2b7")
 eq("error", p:token("error"), "#ebc3b7")
-eq("terminal_background", p:token("terminal_background"), "#161b1d")
+eq("terminal_background", p:token("terminal_background"), "#121d21")
 eq("terminal_bright_red", p:token("terminal_bright_red"), "#eed6ce")
 
 -- light themes: a bright tint means the shell is light, so the apps are too
@@ -60,8 +60,21 @@ eq("light theme type", E.render('"type": "{{theme_type}}"', light), '"type": "li
 eq("light ui theme", E.render('"uiTheme": "{{ui_theme}}"', light), '"uiTheme": "vs"')
 eq("dark theme type", E.render('"type": "{{theme_type}}"', p), '"type": "dark"')
 
+-- Forcing dark on a light palette turns the same colours over: the darkest role
+-- is the ground and the lightest the text, accents untouched.
+local milk = {
+    ink = "#6c7390", faint = "#9aa1b8", mint = "#7f8cff", mintlo = "#6672e6",
+    minthi = "#aab3ff", onmint = "#ffffff", tint = "#e0e5ee", panel = "#e6eaf2",
+    deep = "#a3acc2", off = "#d3d9e5", alert = "#ee6a86",
+}
+local milk_dark = E.Palette.new(milk, "dark")
+eq("milk forced dark ground", milk_dark:token("background"), "#16171d")
+eq("milk forced dark text", milk_dark:token("on_surface"), "#ffffff")
+eq("milk forced dark accent kept", milk_dark:token("primary"), "#7f8cff")
+eq("milk forced dark contrast", E.contrast(milk_dark:token("on_surface"), milk_dark:token("background")) >= 4.5, true)
+
 -- rendering
-eq("render default", E.render("bg={{colors.background.default.hex}}", p), "bg=#161b1d")
+eq("render default", E.render("bg={{colors.background.default.hex}}", p), "bg=#121d21")
 eq("render dark", E.render("x={{colors.primary.dark.hex}}", p), "x=#fff2ea")
 eq("render set_alpha", E.render("x={{colors.primary.default.hex | set_alpha: 0.3}}", p), "x=255,242,234,76")
 eq("render image", E.render("w={{image}}", p, "dark", "/tmp/w.jpg"), "w=/tmp/w.jpg")

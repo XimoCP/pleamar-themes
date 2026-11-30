@@ -49,23 +49,57 @@ local function default_settings()
     return out
 end
 
+-- The variant the apps get: the theme's own, by the hour, or forced.
+local MODES = { "theme", "auto", "light", "dark" }
+local mode_index = 1
+
 local settings = default_settings()
 local ok_saved, saved = pcall(sys.ask, "files.read", "settings.json", "json")
-if ok_saved and type(saved) == "table" and type(saved.apps) == "table" then
-    for _, app in ipairs(apps) do
-        if type(saved.apps[app.id]) == "boolean" then settings[app.id] = saved.apps[app.id] end
+if ok_saved and type(saved) == "table" then
+    if type(saved.apps) == "table" then
+        for _, app in ipairs(apps) do
+            if type(saved.apps[app.id]) == "boolean" then settings[app.id] = saved.apps[app.id] end
+        end
+    end
+    for i, name in ipairs(MODES) do
+        if saved.mode == name then mode_index = i end
     end
 end
 for _, app in ipairs(apps) do
     fact["app_" .. app.id] = settings[app.id] and 1 or 0
 end
+fact.mode_k = mode_index - 1
 
 local function save_settings()
-    pcall(sys.call, "files.write", "settings.json", { apps = settings })
+    pcall(sys.call, "files.write", "settings.json", { apps = settings, mode = MODES[mode_index] })
 end
 save_settings()      -- (the file is created on first start, so the choices are visible)
 
 -- ── the palette ─────────────────────────────────────────────────────────────
+-- Vitreus keeps the live palette in palette.json. A scene restarted by
+-- vitreus-keep (or reloaded while editing) would otherwise keep the defaults
+-- from addon.plm until the next theme change: the panel would look washed out
+-- and the app themes would be written with the wrong colours.
+local SHELL_PALETTE = (ENV.XDG_DATA_HOME or (ENV.HOME .. "/.local/share")) .. "/pleamar/vitreus/palette.json"
+local ROLE_SET = {}
+for _, role in ipairs(ROLES) do ROLE_SET[role] = true end
+
+local function seed_palette(done)
+    run("cat", { SHELL_PALETTE }, function(out)
+        local found = false
+        for role, hex in tostring(out or ""):gmatch('"([%w_]+)"%s*:%s*"(#%x+)"') do
+            if ROLE_SET[role] then
+                local r, g, b = E.hex_to_rgb(hex)
+                fact["pal_" .. role .. "_r"] = r
+                fact["pal_" .. role .. "_g"] = g
+                fact["pal_" .. role .. "_b"] = b
+                found = true
+            end
+        end
+        done(found)
+    end)
+end
+
 local function build_palette()
     local raw = {}
     for _, role in ipairs(ROLES) do
@@ -237,6 +271,23 @@ local function restore_plan(plan, done)
     step()
 end
 
+-- ── which variant ──────────────────────────────────────────────────────────
+-- `theme` follows the palette (Paper is light, Glass is dark); `auto` is light
+-- from 07:00 to 19:59 and dark the rest of the day; `light` and `dark` force
+-- it, so the shell can stay light while the apps go dark.
+local DAY_FROM, DAY_TO = 7, 19
+
+local function resolve_mode(done)
+    local chosen = MODES[mode_index]
+    if chosen == "light" or chosen == "dark" then done(chosen); return end
+    if chosen == "theme" then done(nil); return end
+    run("date", { "+%H" }, function(out)
+        local hour = tonumber(tostring(out or ""):match("(%d+)"))
+        if not hour then done(nil); return end
+        done(hour >= DAY_FROM and hour < DAY_TO and "light" or "dark")
+    end)
+end
+
 -- ── applying ───────────────────────────────────────────────────────────────
 local generation = 0
 
@@ -245,29 +296,32 @@ local function apply()
     local mine = generation
     local raw = build_palette()
     if not raw.ink then return end
-    local palette = E.Palette.new(raw)
-    enqueue(function(next)
-        run("awww", { "query" }, function(out)
-            if mine ~= generation then next(); return end
-            local image = out:match("image:%s*(%S+)") or ""
-            detect(function(found)
+    resolve_mode(function(forced)
+        if mine ~= generation then return end
+        local palette = E.Palette.new(raw, forced)
+        enqueue(function(next)
+            run("awww", { "query" }, function(out)
                 if mine ~= generation then next(); return end
-                local plan = E.plan(catalog, templates, palette, {
-                    env = ENV, config_dir = DATA, image = image,
-                    enabled = settings, detect = found,
-                })
-                local reload = false
-                for _, item in ipairs(plan) do
-                    write_item(item)
-                    if item.reload == "btop" then reload = true end
-                end
-                if reload then
-                    -- btop re-reads its theme on SIGUSR1, so an open one follows.
-                    enqueue(function(step)
-                        run("pkill", { "-USR1", "-x", "btop" }, function() step() end)
-                    end)
-                end
-                next()
+                local image = out:match("image:%s*(%S+)") or ""
+                detect(function(found)
+                    if mine ~= generation then next(); return end
+                    local plan = E.plan(catalog, templates, palette, {
+                        env = ENV, config_dir = DATA, image = image,
+                        enabled = settings, detect = found,
+                    })
+                    local reload = false
+                    for _, item in ipairs(plan) do
+                        write_item(item)
+                        if item.reload == "btop" then reload = true end
+                    end
+                    if reload then
+                        -- btop re-reads its theme on SIGUSR1, so an open one follows.
+                        enqueue(function(step)
+                            run("pkill", { "-USR1", "-x", "btop" }, function() step() end)
+                        end)
+                    end
+                    next()
+                end)
             end)
         end)
     end)
@@ -295,6 +349,18 @@ local function find_monitor()
 end
 on("fact:slot_open", find_monitor)
 on("text:slot_mon", find_monitor)
+
+on("fact:mode_k", function(value)
+    local index = math.floor((tonumber(value) or 0) + 0.5) + 1
+    if not MODES[index] or index == mode_index then return end
+    mode_index = index
+    save_settings()
+    schedule()
+end)
+-- Auto only turns over at 07:00 and 19:00; a check every ten minutes is plenty.
+every(600000, function()
+    if MODES[mode_index] == "auto" then schedule() end
+end)
 
 for _, app in ipairs(apps) do
     on("fact:app_" .. app.id, function(value)
@@ -328,4 +394,4 @@ end)
 for _, role in ipairs(ROLES) do
     on("fact:pal_" .. role .. "_r", schedule)
 end
-after(800, apply)
+seed_palette(function() after(800, apply) end)

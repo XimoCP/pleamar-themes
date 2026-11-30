@@ -212,20 +212,34 @@ local function expand(raw, mode)
             tokens.on_background = tokens.on_surface
             tokens.on_surface_variant = darks[2] or tokens.on_surface
         else
-            local neutral = desaturate(tokens.deep, 0.12, 0.10)
-            tokens.background = neutral
-            tokens.surface = mix(neutral, "#ffffff", 0.05)
-            tokens.surface_variant = mix(neutral, "#ffffff", 0.10)
-            local lights = {}
-            for _, role in ipairs({ "ink", "faint", "wink", "onmint" }) do
-                if tokens[role] then lights[#lights + 1] = tokens[role] end
+            -- Dark: the palette's own colours, turned over. The darkest role is
+            -- the ground (its hue kept, taken to a dark that carries light text)
+            -- and the lightest is the text: no neutral grey invented.
+            local ground = tokens.deep
+            local darkest
+            for _, role in ipairs({ "deep", "tint", "panel", "ink", "faint", "off" }) do
+                local value = tokens[role]
+                if value then
+                    local level = luminance(value)
+                    if not darkest or level < darkest then ground, darkest = value, level end
+                end
             end
-            table.sort(lights, function(a, b) return luminance(a) < luminance(b) end)
-            if #lights > 0 then
-                tokens.on_surface = lights[#lights]
-                tokens.on_background = lights[#lights]
-                tokens.on_surface_variant = lights[#lights - 1] or lights[#lights]
+            local paper = tokens.ink or tokens.faint or "#ffffff"
+            local lightest
+            for _, role in ipairs({ "ink", "faint", "wink", "onmint", "minthi", "panel" }) do
+                local value = tokens[role]
+                if value then
+                    local level = luminance(value)
+                    if not lightest or level > lightest then paper, lightest = value, level end
+                end
             end
+            local hue, saturation = rgb_to_hsl(hex_to_rgb(ground or "#000000"))
+            tokens.background = rgb_to_hex(hsl_to_rgb(hue, math.min(saturation, 0.30), 0.10))
+            tokens.surface = mix(tokens.background, paper, 0.05)
+            tokens.surface_variant = mix(tokens.background, paper, 0.10)
+            tokens.on_surface = paper
+            tokens.on_background = paper
+            tokens.on_surface_variant = mix(paper, tokens.background, 0.35)
         end
     end
 
