@@ -6,6 +6,16 @@ fastfetch, umbriel, Pywalfox (Firefox), GIMP, Steam and Zen's CSS.
 
 ![The add-on's panel: one switch per app](docs/panel.png)
 
+## In use
+
+![btop drawing with the palette](docs/apps.png)
+
+btop is one of the targets that change while it runs: the add-on writes its
+theme and sends it `SIGUSR1`, so an open one follows the shell. Most others read
+their file when they start — the table below says which is which.
+
+## How it works
+
 It is a **Luau add-on scene**. Vitreus pushes the palette to it as `pal_*`
 facts; the add-on renders the templates in Luau and writes the app files with
 `run("cp"/"mv"/"mkdir")`. There is no Python, no systemd unit and no daemon to
