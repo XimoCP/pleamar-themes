@@ -66,6 +66,15 @@ untouched.
 the person may have set up themselves; GTK is off because Vitreus already paints
 GTK unless you switched its built-in skin off.
 
+### The pill in the corner, and the room it takes
+
+The add-on's icon lives in Vitreus's add-on pill, in the corner opposite the
+bar. While that pill is out, the shell keeps the windows clear of it: on
+Hyprland it reserves a strip along that edge (about 67 px with the pill's
+size), so enabling this add-on can leave a gap under the windows. Turn on
+**Settings > Bar > "Corner docks overlap windows"** to have the pill sit over
+the windows instead.
+
 ## What each app needs
 
 Most of these are theme files an app has to be pointed at once. Only a few

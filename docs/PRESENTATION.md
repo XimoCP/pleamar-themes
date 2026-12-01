@@ -109,6 +109,12 @@ Body:
 > panel is shut. The repo also carries the source templates, the generator, the
 > Lua tests and a screenshot.
 >
+> The add-on's icon sits in Vitreus's add-on pill, in the corner opposite the
+> bar. While that pill is out, the shell keeps the windows clear of it — on
+> Hyprland, a strip of about 67 px along that edge. **Settings > Bar >
+> "Corner docks overlap windows"** turns that off, and the pill sits over the
+> windows instead.
+>
 > Two of the shared pieces differ from `addons/_template_drawer/` on purpose, and
 > the reason is written at the top of each: `addon-pencil.plm` draws the switch's
 > off state as `vitreus.plm`'s `SettingsSwitch` does (two hollow bands and an
@@ -121,6 +127,29 @@ Body:
 > panels do not separate from a white window; and the GTK skin shades with
 > `rgba(deep, 0.30)`, so it has the same problem. A shadow tinted from the
 > palette's ink fixes both.
+
+## Seen while testing on Hyprland (upstream, not this PR)
+
+Two findings belong to the shell, not to this add-on. They are written down
+here so the next person does not have to dig them out again.
+
+**The add-on pill takes room.** The pill exists when an enabled add-on gives
+an icon — this one does — and while it is out Vitreus keeps the windows clear
+of it: `dock_fx.room()` works the strip out (67 px on Hyprland, sent as the
+workspace's `gaps_out`) and the windows leave it. **Settings > Bar >
+"Corner docks overlap windows"** turns that off. Enabling this add-on is
+what makes the pill exist, so the strip appears with it.
+
+**The pill's glass on a second monitor.** With the shell's main surface on
+more than one monitor (`screens: each max 2`), the copy on the second
+monitor drew the add-on pill's glass at `x = 0` and its icon at the screen's
+edge, with no notch in the frame — the pill looked different there. The cause
+is in `vitreus.plm`: the `follow cdk_cx.$screen` … `follow adk_ay.$screen`
+that give each copy its own place are written *after* the first reading of
+those props, and a copy only reads its own from the follow on. Moving those
+eight follows above the first reading fixes it (a 35-line patch, kept in
+`~/.config/pleamar/vitreus-per-copy-props.patch`). It is a shell fix, so it
+belongs upstream, not in this PR.
 
 ## Publish checklist
 
