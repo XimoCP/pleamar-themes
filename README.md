@@ -4,6 +4,9 @@ A Vitreus add-on that turns the shell's palette into theme files for the rest of
 the desktop: kitty, KDE, Qt 5/6, btop, Neovim, strata, opencode, oh-my-posh,
 fastfetch, umbriel, Pywalfox (Firefox), GIMP, Steam and Zen's CSS.
 
+*Built with an AI assistant, on how [Noctalia](https://github.com/noctalia-dev/noctalia-shell)
+turns a palette into app themes; supervised by XimoCP.*
+
 ![The add-on's panel: one switch per app](docs/panel.png)
 
 ## In use
@@ -46,8 +49,28 @@ For a bundled PR into Vitreus, the folder is the add-on: copy it under
 
 One switch per app, saved in the add-on's data folder
 (`~/.local/share/pleamar/pleamarthemes/settings.json`), so the choices survive a
-restart. Switching an app off stops writing its files; it does not delete the
-last one, so the app keeps its colours.
+restart.
+
+Switching an app off means two different things, and it is worth knowing which:
+
+- **GIMP, Steam and Pywalfox** had a file of yours that the add-on took over, so
+  switching one off gives it back (the copy at `<file>.pleamar-orig` goes back
+  where it was). A file you edited after the add-on took it over is left alone,
+  and the note under the panel says so.
+- **The other eleven** read a file the add-on owns by name and points at, so
+  there is nothing to give back: switching one off stops writing it, keeps its
+  last colours, and switching it on again resumes.
+
+The icon in the pill opens and shuts the panel, and so does a key bound to
+`pleamar --say vitreus "emit ax_toggle"`. A press outside it does not shut it in
+this layout: that is the shell's, and its pill drawers stay until their X (or
+their icon) shuts them.
+
+**`Super+F`** with the panel in front offers every control a letter
+(`as`, `ad`, `af`…): type it and the control is pressed; `Escape` ends the walk,
+`Backspace` takes a letter back. It is the shell's walk, forwarded to the panel
+that is open; the letters come from the add-on and the keyboard is lent to it
+only while the walk lasts.
 
 The four words at the top choose which variant the apps get:
 
@@ -129,10 +152,17 @@ aside once:
 ~/.cache/wal/colors.json.pleamar-orig
 ```
 
-**Restore originals** in the panel puts each copy back, and removes a file the
-add-on created where there was no original. Vitreus stops an add-on's scene the
-moment its switch goes off, so the add-on cannot run code at that point: use the
-button before switching it off, or put the copies back by hand with `mv`.
+**Restore originals** in the panel puts each copy back, removes a file the
+add-on created where there was no original, and switches GIMP, Steam and
+Pywalfox off so the next palette change does not write over what it just put
+back. A file you edited after the add-on took it over is left alone, and the
+note under the panel says so. The files the add-on owns by name — its own themes
+and colour files — stay where they are: the apps simply stop being written.
+
+Vitreus stops an add-on's scene the moment its switch goes off, so the add-on
+cannot run code at that point: switching the three above off one by one, or the
+button, is what gives the copies back. With the add-on switched off entirely,
+put them back by hand with `mv`.
 
 ## Light and dark themes
 
@@ -207,4 +237,9 @@ restore.
 ## Credit
 
 By [XimoCP](https://github.com/XimoCP), with the help of an AI assistant
-(OpenCode). MIT licensed.
+(OpenCode), which wrote the engine and the templates under his direction.
+MIT licensed.
+
+The way a palette is turned into each app's files started from
+[Noctalia](https://github.com/noctalia-dev/noctalia-shell)'s theme engine (MIT,
+© its authors); the templates here are this add-on's own.
