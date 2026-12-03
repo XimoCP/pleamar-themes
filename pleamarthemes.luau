@@ -228,36 +228,87 @@ end
 
 -- Put every original back: the copy first, and where there was none, remove the
 -- file only if it is the add-on's own.
+--  The copy goes back only if the file still wears the add-on's mark: a file the
+--  person has edited since is theirs, and their work is not overwritten (that one
+--  is counted in `kept`, so the panel can say so).
 local function restore_plan(plan, done)
     local todo = {}
     for _, item in ipairs(plan) do
         if item.takeover then
             for _, target in ipairs(item.outputs) do
-                todo[#todo + 1] = { target = target, marker = item.marker }
+                todo[#todo + 1] = { target = target, marker = item.marker, reload = item.reload }
             end
         end
     end
-    local i = 0
+    local i, kept = 0, 0
+    --  Pywalfox keeps its own copy of the theme in Firefox: giving colors.json back is not enough, it has to read
+    --  it again (`update`), or Firefox keeps the colours the add-on wrote until something else reloads it.
+    local function after_job(job, step)
+        if job.reload == "pywalfox" then
+            run("pywalfox", { "update" }, function() step() end)
+            return
+        end
+        step()
+    end
     local function step()
         i = i + 1
         local job = todo[i]
-        if not job then done(); return end
+        if not job then done(kept); return end
         local backup = job.target .. ".pleamar-orig"
         run("cat", { backup }, function(_, code)
-            if code == 0 then
-                run("mv", { backup, job.target }, step)
+            if code ~= 0 then
+                run("cat", { job.target }, function(existing, tcode)
+                    if tcode == 0 and job.marker and existing:find(job.marker, 1, true) then
+                        run("rm", { "-f", job.target }, function() after_job(job, step) end)
+                    else
+                        step()
+                    end
+                end)
                 return
             end
             run("cat", { job.target }, function(existing, tcode)
-                if tcode == 0 and job.marker and existing:find(job.marker, 1, true) then
-                    run("rm", { "-f", job.target }, step)
-                else
+                if tcode == 0 and job.marker and not existing:find(job.marker, 1, true) then
+                    kept = kept + 1
                     step()
+                    return
                 end
+                run("mv", { backup, job.target }, function() after_job(job, step) end)
             end)
         end)
     end
     step()
+end
+
+--  Which apps replaced a file of the person's (the catalog says `takeover`): those are the only ones with a copy set
+--  aside, and the only ones where switching the app off can give something back.
+local function takes_over(id)
+    for _, item in ipairs(catalog) do
+        if item.takeover and item.app == id then return true end
+    end
+    return false
+end
+
+--  Put the files of the apps named in `ids` (a set) back as they were, and say how many copies had to be kept
+--  because the person had edited them. Every app goes into the plan: `E.plan` leaves out the ones whose switch is
+--  off, and one of those is exactly the app being restored.
+local function restore_apps(ids, done)
+    local raw = build_palette()
+    if not raw.ink then done(0, "No palette yet."); return end
+    local palette = E.Palette.new(raw)
+    detect(function(found)
+        local all = {}
+        for _, app in ipairs(apps) do all[app.id] = true end
+        local plan = E.plan(catalog, templates, palette, {
+            env = ENV, config_dir = DATA, enabled = all, detect = found,
+        })
+        local only = {}
+        for _, item in ipairs(plan) do
+            if ids[item.app] then only[#only + 1] = item end
+        end
+        enqueue(function(next)
+            restore_plan(only, function(kept) done(kept); next() end)
+        end)
+    end)
 end
 
 -- ── which variant ──────────────────────────────────────────────────────────
@@ -292,6 +343,11 @@ local function apply()
             run("awww", { "query" }, function(out)
                 if mine ~= generation then next(); return end
                 local image = out:match("image:%s*(%S+)") or ""
+                --  The wallpaper goes into Pywalfox's theme. Without `awww` (or with nothing set) the template gets
+                --  an empty picture: the theme is written without it and nobody is told, so say it once here.
+                if image == "" and settings["pywalfox"] then
+                    text.notice = "Pywalfox: no wallpaper (awww) — the theme goes without it."
+                end
                 detect(function(found)
                     if mine ~= generation then next(); return end
                     local plan = E.plan(catalog, templates, palette, {
@@ -358,26 +414,60 @@ for _, app in ipairs(apps) do
         if settings[app.id] == on then return end
         settings[app.id] = on
         save_settings()
-        schedule()
+        if on then
+            schedule()
+            return
+        end
+        --  Switched off: the add-on stops writing this app. For the three that replaced a file of the person's
+        --  (GIMP, Steam, Pywalfox) that also means giving the file back: "off" has to mean it is theirs again, or
+        --  the panel says off while the app still wears our colours. The other eleven only have a file the add-on
+        --  owns by name and the app points at, so there is nothing to give back and the last one stays.
+        if not takes_over(app.id) then
+            text.notice = app.label .. " off: stops writing it; its colours stay."
+            return
+        end
+        restore_apps({ [app.id] = true }, function(kept, err)
+            if err then
+                text.notice = app.label .. " off. " .. err
+            elseif kept > 0 then
+                text.notice = app.label .. " off; a file you edited was left."
+            else
+                text.notice = app.label .. " off and its original is back."
+            end
+        end)
     end)
 end
 
+-- The X in the drawer's title bar is the shell's, but while the panel is out the scene is above the shell: its own
+-- `close_hit` zone takes the press and asks the shell to shut the panel. `fact ax_open false` and not `emit
+-- ax_toggle`: an outside set fact fires the shell's own `on("fact:ax_open")`, and `ax_toggle` toggles the FIRST
+-- add-on with a drawer in the pill, not necessarily this one.
+on("close_me", function()
+    run("pleamar", { "--say", "vitreus", "fact ax_open false" }, function() end)
+end)
+
 on("restore_originals", function()
-    local raw = build_palette()
-    if not raw.ink then text.notice = "No palette yet."; return end
-    local palette = E.Palette.new(raw)
-    detect(function(found)
-        local all = {}
-        for _, app in ipairs(apps) do all[app.id] = true end
-        local plan = E.plan(catalog, templates, palette, {
-            env = ENV, config_dir = DATA, enabled = all, detect = found,
-        })
-        enqueue(function(next)
-            restore_plan(plan, function()
-                text.notice = "Originals restored."
-                next()
-            end)
-        end)
+    local ids = {}
+    for _, app in ipairs(apps) do ids[app.id] = true end
+    restore_apps(ids, function(kept, err)
+        if err then text.notice = err; return end
+        --  The three that had something of the person's are switched off too, or the next palette change writes over
+        --  what has just been put back and the button would be undone a second later.
+        local off = 0
+        for _, app in ipairs(apps) do
+            if takes_over(app.id) and settings[app.id] then
+                settings[app.id] = false
+                fact["app_" .. app.id] = false
+                off = off + 1
+            end
+        end
+        if off > 0 then save_settings() end
+        if kept > 0 then
+            text.notice = "Originals restored; an edited file was left."
+        else
+            text.notice = off > 0 and "Originals restored and those apps switched off."
+                or "Originals restored."
+        end
     end)
 end)
 

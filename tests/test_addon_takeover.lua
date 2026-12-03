@@ -151,10 +151,16 @@ check("steam restored", read(steam) == "foreign steam\n")
 check("pywalfox restored", read(pywal) == '{"special": {"background": "#123456"}}\n')
 check("kitty untouched by restore", read(xdg .. "/kitty/themes/pleamar.conf") == "foreign kitty\n")
 check("restore says so", (text.notice or ""):find("Originals restored", 1, true) ~= nil)
+--  The three that had something of the person's are switched off too: otherwise the next palette change would write
+--  over what has just been put back.
+check("pywalfox off after restore", fact.app_pywalfox == false)
+check("gimp off after restore", fact.app_gimp == false)
+check("steam off after restore", fact.app_steam == false)
 
 -- Nothing to restore where there was no original: only our own file goes.
 os.execute("rm -f " .. shq(pywal) .. " " .. shq(pywal .. ".pleamar-orig"))
-handlers["fact:pal_ink_r"](0.96)
+fact.app_pywalfox = 1                       -- back on: it is off after a restore now
+handlers["fact:app_pywalfox"](1)
 check("pywalfox written fresh", (read(pywal) or ""):find('"__engine"', 1, true) ~= nil)
 check("pywalfox no backup when fresh", read(pywal .. ".pleamar-orig") == nil)
 handlers["restore_originals"]()
