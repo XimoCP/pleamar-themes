@@ -9,7 +9,7 @@
 -- `detect` names what has to be found on the machine for the entry to be written.
 -- `reload` names the program that makes the app re-read the file, when there is one.
 return {
-    { id = "kitty", app = "kitty", input = "kitty/pleamar", file = "templates/kitty/pleamar.conf", output = "$XDG_CONFIG_HOME/kitty/themes/pleamar.conf", marker = "# pleamar-theme-engine" },
+    { id = "kitty", app = "kitty", input = "kitty/pleamar", file = "templates/kitty/pleamar.conf", output = "$XDG_CONFIG_HOME/kitty/themes/pleamar.conf", marker = "# pleamar-theme-engine", reload = "kitty" },
     { id = "strata", app = "strata", input = "strata/pleamar", file = "templates/strata/pleamar.toml", output = "$XDG_CONFIG_HOME/strata/themes/pleamar.toml", marker = "# pleamar-theme-engine" },
     { id = "neovim", app = "neovim", input = "neovim/pleamar", file = "templates/neovim/pleamar.lua", output = "$XDG_CONFIG_HOME/nvim/lua/pleamar.lua", marker = "-- pleamar-theme-engine" },
     { id = "btop", app = "btop", input = "btop/pleamar", file = "templates/btop/pleamar.theme", output = "$XDG_CONFIG_HOME/btop/themes/pleamar.theme", marker = "# pleamar-theme-engine" },

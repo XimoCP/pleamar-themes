@@ -95,6 +95,8 @@ run = function(program, args, cb)
         out = "05\n"
     elseif program == "awww" then
         out = "image: /tmp/wall.jpg\n"
+    elseif program == "kitty" then
+        code = 0
     elseif program == "pkill" then
         code = 0
     else

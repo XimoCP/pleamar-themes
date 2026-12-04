@@ -93,6 +93,9 @@ run = function(program, args, cb)
         out = "05\n"
     elseif program == "awww" then
         out = "image: /tmp/wall.jpg\n"
+    elseif program == "kitty" then
+        write(root .. "/kitty-reload", args[3] .. " " .. args[4] .. "\n")
+        code = 0
     elseif program == "pkill" then
         code = 0
     else
@@ -156,6 +159,19 @@ check("back to the palette", theme_bg() ~= nil and E.luminance(theme_bg()) < 60)
 handlers["fact:app_kitty"](0)
 check("kitty switched off", store["settings.json"].apps.kitty == false)
 check("kitty file untouched after off", read(xdg .. "/kitty/themes/pleamar.conf") == "foreign kitty\n")
+
+-- kitty reads its theme once: after a write a running one is told to read it again, every window.
+-- A file that is not the add-on's is never written, so there is nothing to reload.
+os.execute("rm -f " .. shq(root .. "/kitty-reload"))
+handlers["fact:app_kitty"](0)
+handlers["fact:app_kitty"](1)
+check("no reload for a file it did not write", read(root .. "/kitty-reload") == nil)
+os.execute("rm -f " .. shq(xdg .. "/kitty/themes/pleamar.conf"))
+handlers["fact:app_kitty"](0)
+handlers["fact:app_kitty"](1)
+check("kitty told to reload after a write",
+    (read(root .. "/kitty-reload") or ""):find("--all .*kitty/themes/pleamar.conf") ~= nil)
+handlers["fact:app_kitty"](0)    -- off again: the Zen case below needs a switch that turns on
 
 -- Two Zen profiles: the one `profiles.ini` marks Default=1 is written to, not the first folder listed.
 listings[home .. "/.zen"] = "work.default\npersonal.default\n"
