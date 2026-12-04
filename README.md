@@ -143,8 +143,8 @@ above says which is which.
 
 Every file the add-on writes carries a marker. A file **without** the marker is
 never replaced, with one exception: GIMP, Steam and Pywalfox have to own a file
-the app loads by name. For those three, the first write copies the original
-aside once:
+the app loads by name. For those three, the file is copied aside before the
+add-on writes over it:
 
 ```
 ~/.config/GIMP/3.2/gimp.css.pleamar-orig
@@ -156,7 +156,9 @@ aside once:
 add-on created where there was no original, and switches GIMP, Steam and
 Pywalfox off so the next palette change does not write over what it just put
 back. A file you edited after the add-on took it over is left alone, and the
-note under the panel says so. The files the add-on owns by name — its own themes
+note under the panel says so. The copy is taken again every time the add-on
+writes over a file that is not its own: if pywal (or you) writes `colors.json`
+again, Restore gives back that one, not the one from the first time. The files the add-on owns by name — its own themes
 and colour files — stay where they are: the apps simply stop being written.
 
 Vitreus stops an add-on's scene the moment its switch goes off, so the add-on

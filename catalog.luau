@@ -3,8 +3,9 @@
 --
 -- `app` is the switch in the panel that owns the entry (see apps.luau).
 -- `marker` is how the add-on knows a file is its own: a foreign file without it
--- is never touched, unless the entry says `takeover`, and then the original is
--- copied to `<file>.pleamar-orig` once, before the first write.
+-- is never touched, unless the entry says `takeover`, and then it is copied to
+-- `<file>.pleamar-orig` before the write; that copy is refreshed every time the
+-- file there is not ours, so Restore gives back the last version that was.
 -- `detect` names what has to be found on the machine for the entry to be written.
 -- `reload` names the program that makes the app re-read the file, when there is one.
 return {

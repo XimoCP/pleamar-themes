@@ -157,6 +157,19 @@ handlers["fact:app_kitty"](0)
 check("kitty switched off", store["settings.json"].apps.kitty == false)
 check("kitty file untouched after off", read(xdg .. "/kitty/themes/pleamar.conf") == "foreign kitty\n")
 
+-- Two Zen profiles: the one `profiles.ini` marks Default=1 is written to, not the first folder listed.
+listings[home .. "/.zen"] = "work.default\npersonal.default\n"
+listings[home .. "/.zen/personal.default"] = "prefs.js\nchrome\n"
+write(home .. "/.zen/personal.default/prefs.js", "// second profile\n")
+write(home .. "/.zen/profiles.ini",
+    "[Profile0]\nName=work\nPath=work.default\nDefault=0\n\n"
+    .. "[Profile1]\nName=personal\nPath=personal.default\nDefault=1\n")
+os.execute("rm -f " .. shq(home .. "/.zen/work.default/chrome/userChrome.css"))
+handlers["fact:app_kitty"](1)    -- a write cycle: every enabled app is written again
+check("zen writes the default profile profiles.ini names",
+    (read(home .. "/.zen/personal.default/chrome/userChrome.css") or ""):find("pleamar-theme-engine", 1, true) ~= nil)
+check("zen skips the first folder", read(home .. "/.zen/work.default/chrome/userChrome.css") == nil)
+
 os.execute("rm -rf " .. shq(root))
 if failures > 0 then
     print(failures .. " failure(s)"); os.exit(1)
