@@ -81,15 +81,61 @@ local function apart(a, b)
     local d = math.abs(a - b) % 360
     return d > 180 and 360 - d or d
 end
--- Turns are measured from the accent, so any theme gets the same spread
--- whatever hue its accent has.
-local accent = hue_of("primary")
-eq("terminal green turns from the accent", apart(hue_of("terminal_normal_green"), (accent + 130) % 360) <= 8, true)
-eq("terminal blue turns from the accent", apart(hue_of("terminal_normal_blue"), (accent + 214) % 360) <= 8, true)
+-- Absolute anchors: a terminal's green is green and its blue is blue, whatever
+-- hue the theme's accent has (rotating from a blue accent made "green" pink).
+eq("terminal green is green", apart(hue_of("terminal_normal_green"), 128) <= 10, true)
+eq("terminal blue is blue", apart(hue_of("terminal_normal_blue"), 214) <= 10, true)
 eq("terminal green and blue differ",
     apart(hue_of("terminal_normal_green"), hue_of("terminal_normal_blue")) > 60, true)
 eq("terminal colours are not all the accent",
     light:token("terminal_normal_green") ~= light:token("terminal_normal_red"), true)
+-- The palettes that broke the first cut of the light ladder: a near-white paper,
+-- a saturated one, a grey one, and a dark palette forced light.
+local nearw = { ink = "#3a3a3a", faint = "#6f6f6f", mint = "#7d9fd0", mintlo = "#5b7fb5",
+    minthi = "#a8c0e0", onmint = "#ffffff", tint = "#f7f7f7", panel = "#eeeeee",
+    deep = "#2a2a2a", off = "#dcdcdc", alert = "#d05a5a" }
+local nw = E.Palette.new(nearw)
+eq("near-white paper is not white", nw:token("background") ~= "#ffffff", true)
+eq("near-white paper keeps a card", nw:token("surface") ~= nw:token("background"), true)
+eq("near-white panel stands out",
+    E.contrast(nw:token("background"), nw:token("surface_container")) >= 1.15, true)
+
+local mat = { ink = "#1b1b1f", faint = "#49454f", mint = "#6750a4", mintlo = "#eaddff",
+    minthi = "#4f378b", onmint = "#ffffff", tint = "#fef7ff", panel = "#f5eff7",
+    deep = "#1b1b1f", off = "#79747e", alert = "#b3261e" }
+eq("a near-white saturated paper is not turned neon", E.Palette.new(mat):token("background") ~= "#fcebff", true)
+eq("its outline is not neon", tonumber(E.Palette.new(mat):token("outline", nil, "saturation")) <= 45, true)
+
+local dark_raw = {
+    ink = "#fef6f1", faint = "#f5f9fa", mint = "#fff2ea", mintlo = "#ffd2b7",
+    minthi = "#fff6f0", onmint = "#10161a", tint = "#204d5c", panel = "#296377",
+    deep = "#122a33", off = "#51727d", alert = "#ebc3b7" }
+local dark_fixture = E.Palette.new(dark_raw, "dark")
+eq("chip text reads", E.contrast(dark_fixture:token("on_primary_container"),
+    dark_fixture:token("primary_container")) >= 4.5, true)
+eq("text on the accent reads", E.contrast(dark_fixture:token("on_primary"), dark_fixture:token("primary")) >= 4.5, true)
+
+-- A palette that names its own terminal colours keeps them.
+local term = E.Palette.new({ tint = "#204d5c", deep = "#122a33", ink = "#fef6f1", mint = "#fff2ea",
+    panel = "#296377", off = "#51727d",
+    terminal = { background = "#ffffff", normal = { red = "#aa0000" } } }, "dark")
+eq("authored terminal colour kept", term:token("terminal_normal_red"), "#aa0000")
+eq("authored terminal ground kept", term:token("terminal_background"), "#ffffff")
+
+-- Every palette, both modes: the promises hold whatever the colours are.
+for _, raw in ipairs({ paper, nearw, mat, dark_raw }) do
+    for _, forced in ipairs({ "light", "dark" }) do
+        local t = E.Palette.new(raw, forced):tokens(forced)
+        local where = "generated " .. forced .. " from " .. (raw.tint or "?")
+        eq(where .. ": text reads", E.contrast(t.on_surface, t.background) >= 4.5, true)
+        eq(where .. ": dim text reads", E.contrast(t.on_surface_variant, t.background) >= 4.5, true)
+        eq(where .. ": accent reads", E.contrast(t.primary, t.background) >= 4.5, true)
+        eq(where .. ": text on accent reads", E.contrast(t.on_primary, t.primary) >= 4.5, true)
+        eq(where .. ": text on chip reads", E.contrast(t.on_primary_container, t.primary_container) >= 4.5, true)
+        eq(where .. ": panel stands out", E.contrast(t.background, t.surface_container) >= 1.15, true)
+    end
+end
+
 -- Pywalfox is fed a pywal file: dark background and light text in both modes
 eq("pywal dark bg on a dark theme", E.luminance(p:token("wal_background")) < 60, true)
 eq("pywal light text on a dark theme", E.luminance(p:token("wal_foreground")) > 180, true)

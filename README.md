@@ -178,10 +178,13 @@ along that same ladder, so a panel is visibly a panel instead of the background
 by another name.
 
 Text and accents are taken to the contrast they need on that paper: 4.5:1 for
-the body text and for an accent used as text, 3:1 for the dimmed text, and the
-same on the accent's own fill and its pale chip. The hue is always kept: on a
-light ground an accent is darkened, never tinted grey, and on a bright one the
-text on it goes dark.
+the body text, the dimmed text and any accent used as text, and the same on the
+accent's own fill and its pale chip. The hue is always kept: on a light ground an
+accent is darkened, never tinted grey; on a bright one, the text on it goes dark.
+
+The panels are pushed until they can be seen, not trusted to be: a near-white
+theme's own `panel` is `#eeeeee`, 1.06 from its paper, so the ladder steps down
+from the paper until each step is a step.
 
 A dark `tint` (Glass, Cyber) keeps the quiet dark the palette already is: its
 darkest role is the ground, its lightest the text. Forcing **Dark** on a light
@@ -189,11 +192,15 @@ palette (or **Light** on a dark one) turns the same colours over instead of
 inventing new ones.
 
 The terminal is the one place where a palette with a single accent cannot give
-what a terminal needs: green, yellow, blue, magenta and cyan are turned round
-the hue wheel from the accent, at a lightness that reads on the ground, because
-eight reds are not a terminal.
+what a terminal needs: green, yellow, blue, magenta and cyan are placed at the
+hues a terminal expects, carrying the accent's saturation at a lightness that
+reads on the ground, because eight reds are not a terminal. A palette that names
+its own terminal colours keeps them exactly as written.
 
-Noctalia-style palettes with explicit surfaces keep their authored values.
+The light ladder is the one this add-on works out; a palette with explicit
+surfaces (`deep`, `panel`, `tint`) does not keep them as written — it is the same
+set of eleven roles either way, and the add-on's job is to turn them into a
+readable theme.
 
 ## GTK
 
