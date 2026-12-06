@@ -252,72 +252,25 @@ local function expand(raw, mode)
     if flat and tokens.deep then
         tokens.secondary = tokens.mint or tokens.wink or tokens.deep
         tokens.tertiary = tokens.mintlo or tokens.mint or tokens.deep
-        if mode == "light" then
-            -- A light theme: the palette's own paper is the ground, not a white
-            -- substitute. `tint`, `panel` and `off` are the ladder the shell
-            -- already paints with (a cream theme's cream, its panel, its line),
-            -- so the surfaces step along it and the hue and saturation the
-            -- person picked survive: a pastel stays a pastel.
-            local paper = tokens.tint or tokens.panel or tokens.deep
-            if luminance(paper) < 140 then
-                -- The palette is a dark one and Light was picked anyway: its
-                -- paper can only be one of the light roles it carries.
-                local lightest = paper
-                for _, role in ipairs({ "onmint", "wink", "minthi", "ink", "faint" }) do
-                    local value = tokens[role]
-                    if value and luminance(value) > luminance(lightest) then lightest = value end
-                end
-                paper = lightest
-            end
-            -- Lift the paper only as far as there is room: a near-white tint
-            -- (#fef7ff) at 77% HSL saturation turns vivid pink when it is taken
-            -- down to 95% lightness, because that is where its chroma lives.
-            local _, _, paper_light = rgb_to_hsl(hex_to_rgb(paper))
-            local room = math.max(0, math.min(0.04, 0.96 - paper_light))
-            local base = room > 0 and lift(paper, room, 0.96) or paper
-            tokens.background = base
-            -- A card is a step from the paper; when the paper is already white the
-            -- step goes down instead, so it is still a step.
-            tokens.surface = at_least(mix(base, "#ffffff", 0.45), base, 1.05)
-            -- A role that sits a step under the paper (a light theme's panel and
-            -- line) is used as it is; anything else is stepped down from the
-            -- paper, with some of its colour taken out so a saturated near-white
-            -- tint does not paint its outlines neon.
-            local function below(candidate, amount, tolerance)
-                if candidate and luminance(candidate) < luminance(base) - 1
-                    and luminance(base) - luminance(candidate) <= tolerance then
-                    return candidate
-                end
-                return mute(base, amount)
-            end
-            local panel = below(tokens.panel, 0.08, 70)
-            local line = below(tokens.off, 0.16, 90)
-            local function ladder(colour, target)
-                return at_least(mix(base, colour, 0.55), base, target)
-            end
-            tokens.surface_variant = at_least(panel, base, 1.06)
-            tokens.surface_container_lowest = ladder(mix(base, panel, 0.35), 1.06)
-            tokens.surface_container_low = ladder(mix(base, panel, 0.65), 1.10)
-            tokens.surface_container = at_least(panel, base, 1.18)
-            tokens.surface_container_high = at_least(mix(panel, line, 0.55), base, 1.32)
-            tokens.surface_container_highest = at_least(line, base, 1.45)
-            tokens.outline = at_least(line, base, 2.2)
-            tokens.outline_variant = at_least(mix(line, base, 0.45), base, 1.30)
-            local darks = {}
-            for _, role in ipairs({ "ink", "faint" }) do
-                if tokens[role] then darks[#darks + 1] = tokens[role] end
-            end
-            if #darks == 0 and tokens.deep then darks[1] = tokens.deep end
-            table.sort(darks, function(a, b) return luminance(a) < luminance(b) end)
-            tokens.on_surface = darks[1] or tokens.deep
-            tokens.on_background = tokens.on_surface
-            tokens.on_surface_variant = darks[2] or tokens.on_surface
-        else
-            -- Dark: the palette's own colours, turned over. The darkest role is
-            -- the ground (its hue kept, taken to a dark that carries light text)
-            -- and the lightest is the text: no neutral grey invented.
-            local ground = tokens.deep
-            local darkest
+        local light = mode == "light"
+        local tint = tokens.tint or tokens.panel or tokens.deep
+        local panel = tokens.panel or tint
+        local line = tokens.off or panel
+        local lightest = tint
+        for _, role in ipairs({ "onmint", "wink", "minthi", "ink", "faint", "panel" }) do
+            local value = tokens[role]
+            if value and luminance(value) > luminance(lightest) then lightest = value end
+        end
+        -- The window is the palette's own paper: `tint`. That is what the shell
+        -- paints its windows with, so an app's page is the page the person sees.
+        -- A palette asked for the other mode has no such paper (Light on a dark
+        -- one), so its lightest role stands in; Dark on a light one takes its
+        -- darkest down to a ground.
+        local window = tint
+        if light then
+            if luminance(window) < 140 then window = lightest end
+        elseif luminance(window) > 90 then
+            local ground, darkest = tokens.deep, nil
             for _, role in ipairs({ "deep", "tint", "panel", "ink", "faint", "off" }) do
                 local value = tokens[role]
                 if value then
@@ -325,31 +278,69 @@ local function expand(raw, mode)
                     if not darkest or level < darkest then ground, darkest = value, level end
                 end
             end
-            local paper = tokens.ink or tokens.faint or "#ffffff"
-            local lightest
-            for _, role in ipairs({ "ink", "faint", "wink", "onmint", "minthi", "panel" }) do
-                local value = tokens[role]
-                if value then
-                    local level = luminance(value)
-                    if not lightest or level > lightest then paper, lightest = value, level end
+            local hue, saturation = rgb_to_hsl(hex_to_rgb(ground or "#000000"))
+            window = rgb_to_hex(hsl_to_rgb(hue, math.min(saturation, 0.30), 0.10))
+        end
+        tokens.background = window
+        -- Cards are the palette's own `panel` — the colour the shell paints its
+        -- cards with — when it is a step from the window and not a world away (a
+        -- forced mode carries the other mode's panel). Otherwise they are worked
+        -- out from the window, and always a step that can be seen: a near-white
+        -- theme's panel is #eeeeee, 1.06 from its paper.
+        local close = math.abs(luminance(panel) - luminance(window)) <= 80
+        local card = panel
+        if not close or contrast(panel, window) < 1.04 then
+            local up = lift(window, 0.06, 0.96)
+            card = contrast(up, window) >= 1.05 and up or nil
+        end
+        local function deepen(colour, target)
+            local result = colour
+            for _ = 1, 30 do
+                if contrast(result, window) >= target then return result end
+                result = light and mute(result, 0.025) or mix(result, lightest, 0.12)
+            end
+            return result
+        end
+        if not card then card = deepen(mute(window, 0.04), 1.06) end
+        tokens.surface = deepen(card, 1.05)
+        tokens.surface_variant = deepen(mix(window, card, 0.5), 1.06)
+        tokens.surface_container_lowest = deepen(mix(window, card, 0.4), 1.04)
+        tokens.surface_container_low = deepen(mix(window, card, 0.7), 1.10)
+        tokens.surface_container = deepen(card, 1.18)
+        tokens.surface_container_high = deepen(mix(card, line, 0.5), 1.32)
+        tokens.surface_container_highest = deepen(line, 1.45)
+        tokens.outline = deepen(line, 2.2)
+        tokens.outline_variant = deepen(mix(line, window, 0.45), 1.30)
+        -- The theme's own ink is the body text when it reads on this window; a
+        -- palette asked for the other mode has ink meant for the other ground
+        -- (a light palette's ink is #3b3631, invisible on the dark one it is
+        -- being forced into), so the lightest or darkest role stands in.
+        local darks, lights = {}, {}
+        for _, role in ipairs({ "ink", "faint", "deep" }) do
+            if tokens[role] then darks[#darks + 1] = tokens[role] end
+        end
+        for _, role in ipairs({ "ink", "faint", "wink", "onmint", "minthi" }) do
+            if tokens[role] then lights[#lights + 1] = tokens[role] end
+        end
+        table.sort(darks, function(a, b) return luminance(a) < luminance(b) end)
+        table.sort(lights, function(a, b) return luminance(a) > luminance(b) end)
+        local order = light and darks or lights
+        local function best_on(background, skip)
+            local best
+            for _, value in ipairs(order) do
+                if value ~= skip and (not best or contrast(value, background) > contrast(best, background)) then
+                    best = value
                 end
             end
-            local hue, saturation = rgb_to_hsl(hex_to_rgb(ground or "#000000"))
-            tokens.background = rgb_to_hex(hsl_to_rgb(hue, math.min(saturation, 0.30), 0.10))
-            tokens.surface = mix(tokens.background, paper, 0.05)
-            tokens.surface_variant = mix(tokens.background, paper, 0.10)
-            -- Panels get lighter as they are raised, along the palette's own
-            -- lightest role. Stepping them into the background instead left them
-            -- at 1.13, a panel you could not see.
-            tokens.surface_container_lowest = tokens.surface
-            tokens.surface_container_low = mix(tokens.surface, paper, 0.06)
-            tokens.surface_container = mix(tokens.surface, paper, 0.11)
-            tokens.surface_container_high = mix(tokens.surface, paper, 0.17)
-            tokens.surface_container_highest = mix(tokens.surface, paper, 0.25)
-            tokens.on_surface = paper
-            tokens.on_background = paper
-            tokens.on_surface_variant = mix(paper, tokens.background, 0.35)
+            return best
         end
+        local body = tokens.ink
+        if not body or contrast(body, window) < 4.5 then body = best_on(window) end
+        local dim = tokens.faint
+        if not dim or dim == body or contrast(dim, window) < 4.5 then dim = best_on(window, body) end
+        tokens.on_surface = body or tokens.deep
+        tokens.on_background = tokens.on_surface
+        tokens.on_surface_variant = dim or tokens.on_surface
     end
 
     local surface = tokens.surface or tokens.panel
@@ -357,7 +348,12 @@ local function expand(raw, mode)
     -- Text an app shows has to be readable on the surface it sits on: 4.5:1
     -- for the main text, 3:1 for the dimmed one.
     if tokens.on_surface and background then
-        tokens.on_surface = ensure_contrast(tokens.on_surface, background, 4.5)
+        tokens.on_surface = readable_on(tokens.on_surface, background, 4.5)
+    end
+    if tokens.on_surface and tokens.surface then
+        -- A card that borrows the palette's own panel can be a step away from the
+        -- page; the text has to read on both.
+        tokens.on_surface = readable_on(tokens.on_surface, tokens.surface, 4.5)
     end
     if tokens.on_surface_variant and background then
         -- Still dimmer than the body text, but readable on the palette's own

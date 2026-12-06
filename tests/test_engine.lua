@@ -24,16 +24,19 @@ eq("rgba", E.format_color("#122a33", "rgba"), "18,42,51,255")
 
 -- palette expansion
 local p = E.Palette.new(fixture, "dark")
-eq("background", p:token("background"), "#121d21")
-eq("surface", p:token("surface"), "#1d282c")
-eq("on_surface", p:token("on_surface"), "#f5f9fa")
+-- The window is the palette's own paper, so an app's page is the page the shell
+-- paints: the same `tint`, not a darker colour invented from it.
+eq("background is the palette's tint", p:token("background"), "#204d5c")
+eq("surface is the palette's panel", p:token("surface"), "#296377")
+eq("on_surface is the palette's ink", p:token("on_surface"), "#fef6f1")
 eq("dark text contrast", E.contrast(p:token("on_surface"), p:token("background")) >= 4.5, true)
+eq("surface stands out", E.contrast(p:token("background"), p:token("surface_container")) >= 1.15, true)
 eq("primary", p:token("primary"), "#fff2ea")
 eq("secondary", p:token("secondary"), "#fff2ea")
 eq("tertiary", p:token("tertiary"), "#ffd2b7")
 eq("error", p:token("error"), "#ebc3b7")
-eq("terminal_background", p:token("terminal_background"), "#121d21")
-eq("terminal_bright_red", p:token("terminal_bright_red"), "#eed6ce")
+eq("terminal background is the window", p:token("terminal_background"), p:token("background"))
+eq("terminal bright is brighter", E.luminance(p:token("terminal_bright_red")) > E.luminance(p:token("terminal_normal_red")), true)
 
 -- light themes: a bright tint means the shell is light, so the apps are too
 local paper = {
@@ -137,7 +140,7 @@ for _, raw in ipairs({ paper, nearw, mat, dark_raw }) do
 end
 
 -- Pywalfox is fed a pywal file: dark background and light text in both modes
-eq("pywal dark bg on a dark theme", E.luminance(p:token("wal_background")) < 60, true)
+eq("pywal dark bg on a dark theme", E.luminance(p:token("wal_background")) < 100, true)
 eq("pywal light text on a dark theme", E.luminance(p:token("wal_foreground")) > 180, true)
 eq("pywal dark bg on a light theme", E.luminance(light:token("wal_background")) < 90, true)
 eq("pywal light text on a light theme", E.luminance(light:token("wal_foreground")) > 200, true)
@@ -156,7 +159,7 @@ eq("milk forced dark accent kept", milk_dark:token("primary"), "#7f8cff")
 eq("milk forced dark contrast", E.contrast(milk_dark:token("on_surface"), milk_dark:token("background")) >= 4.5, true)
 
 -- rendering
-eq("render default", E.render("bg={{colors.background.default.hex}}", p), "bg=#121d21")
+eq("render default", E.render("bg={{colors.background.default.hex}}", p), "bg=" .. p:token("background"))
 eq("render dark", E.render("x={{colors.primary.dark.hex}}", p), "x=#fff2ea")
 eq("render set_alpha", E.render("x={{colors.primary.default.hex | set_alpha: 0.3}}", p), "x=255,242,234,76")
 eq("render image", E.render("w={{image}}", p, "dark", "/tmp/w.jpg"), "w=/tmp/w.jpg")
