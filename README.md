@@ -169,10 +169,29 @@ put them back by hand with `mv`.
 
 ## Light and dark themes
 
-In **Theme** mode the variant comes from the palette itself: a bright `tint` (Paper, Milk) means the
-shell is light, and the apps get near-white surfaces derived from that tint with
-the palette's ink as text. A dark `tint` (Glass, Cyber) keeps the quiet dark
-same decision.
+In **Theme** mode the variant comes from the palette itself: a bright `tint`
+(Paper, Milk) means the shell is light, and the apps take the palette's **own**
+paper. Its `tint`, `panel` and `off` are the ladder the shell already paints
+with, so a cream theme gives cream apps and the hue and saturation the palette
+carries survive — the surfaces are not washed into white. The panels then step
+along that same ladder, so a panel is visibly a panel instead of the background
+by another name.
+
+Text and accents are taken to the contrast they need on that paper: 4.5:1 for
+the body text and for an accent used as text, 3:1 for the dimmed text, and the
+same on the accent's own fill and its pale chip. The hue is always kept: on a
+light ground an accent is darkened, never tinted grey, and on a bright one the
+text on it goes dark.
+
+A dark `tint` (Glass, Cyber) keeps the quiet dark the palette already is: its
+darkest role is the ground, its lightest the text. Forcing **Dark** on a light
+palette (or **Light** on a dark one) turns the same colours over instead of
+inventing new ones.
+
+The terminal is the one place where a palette with a single accent cannot give
+what a terminal needs: green, yellow, blue, magenta and cyan are turned round
+the hue wheel from the accent, at a lightness that reads on the ground, because
+eight reds are not a terminal.
 
 Noctalia-style palettes with explicit surfaces keep their authored values.
 

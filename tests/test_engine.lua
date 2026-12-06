@@ -48,9 +48,48 @@ eq("light active", light.active, "light")
 eq("light background is light", E.luminance(light:token("background")) > 220, true)
 eq("light surface is lighter", E.luminance(light:token("surface")) > E.luminance(light:token("background")), true)
 eq("light text contrast", E.contrast(light:token("on_surface"), light:token("background")) >= 4.5, true)
-eq("light dim text contrast", E.contrast(light:token("on_surface_variant"), light:token("background")) >= 3, true)
+eq("light dim text contrast", E.contrast(light:token("on_surface_variant"), light:token("background")) >= 4.5, true)
 eq("light terminal background", E.luminance(light:token("terminal_background")) > 220, true)
-eq("light accent kept", light:token("primary"), "#6a90c9")
+-- On a light ground the accent is text too: taken down its own hue until 4.5:1,
+-- never tinted grey. Before, it was left at the palette's tone and read at 3.3.
+eq("light accent reads", E.contrast(light:token("primary"), light:token("background")) >= 4.5, true)
+local function hue_apart(a, b)
+    local d = math.abs(a - b) % 360
+    return d > 180 and 360 - d or d
+end
+eq("light accent keeps its hue",
+    hue_apart(tonumber(light:token("primary", nil, "hue")), 217) <= 12, true)
+
+-- The papers keep the palette's own pastel: a cream theme gives a cream app, not
+-- a white one. Before, `tint` was washed to 8% saturation and 95% lightness.
+eq("light background is not white", E.luminance(light:token("background")) < 250, true)
+eq("light background keeps the palette's hue",
+    math.abs(tonumber(light:token("background", nil, "hue")) - tonumber(light:token("tint", nil, "hue"))) <= 3, true)
+eq("light background keeps the palette's colour",
+    tonumber(light:token("background", nil, "saturation")) >= 25, true)
+
+-- The surfaces step along the palette's own ladder instead of fading into it:
+-- 1.18 was a panel you could not tell from the background.
+eq("light panel stands out", E.contrast(light:token("background"), light:token("surface_container")) >= 1.15, true)
+eq("light raised panel stands out",
+    E.contrast(light:token("background"), light:token("surface_container_highest")) >= 1.35, true)
+
+-- The terminal spreads the palette's single accent round the wheel: it asked for
+-- six hues and used to get eight reds.
+local function hue_of(name) return tonumber(light:token(name, nil, "hue")) or 0 end
+local function apart(a, b)
+    local d = math.abs(a - b) % 360
+    return d > 180 and 360 - d or d
+end
+-- Turns are measured from the accent, so any theme gets the same spread
+-- whatever hue its accent has.
+local accent = hue_of("primary")
+eq("terminal green turns from the accent", apart(hue_of("terminal_normal_green"), (accent + 130) % 360) <= 8, true)
+eq("terminal blue turns from the accent", apart(hue_of("terminal_normal_blue"), (accent + 214) % 360) <= 8, true)
+eq("terminal green and blue differ",
+    apart(hue_of("terminal_normal_green"), hue_of("terminal_normal_blue")) > 60, true)
+eq("terminal colours are not all the accent",
+    light:token("terminal_normal_green") ~= light:token("terminal_normal_red"), true)
 -- Pywalfox is fed a pywal file: dark background and light text in both modes
 eq("pywal dark bg on a dark theme", E.luminance(p:token("wal_background")) < 60, true)
 eq("pywal light text on a dark theme", E.luminance(p:token("wal_foreground")) > 180, true)

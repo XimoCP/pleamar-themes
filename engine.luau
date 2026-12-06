@@ -109,6 +109,39 @@ local function ensure_contrast(colour, background, target)
     return result
 end
 
+-- Move a colour up or down in lightness keeping its hue and saturation: a cream
+-- stays cream when it is lifted and a slate stays slate when it is taken down.
+-- `amount` is absolute in HSL lightness, between -1 and 1.
+local function lift(value, amount)
+    local h, s, l = rgb_to_hsl(hex_to_rgb(value))
+    return rgb_to_hex(hsl_to_rgb(h, s, math.max(0, math.min(1, l + amount))))
+end
+
+-- Take a colour down its own lightness until it reads on `background`. Unlike
+-- `ensure_contrast` it never mixes with black or white, so an accent keeps its
+-- hue: a red stays red instead of turning into a brick.
+local function readable_on(colour, background, target)
+    if not colour or not background then return colour end
+    local down, up = lift(colour, -0.06), lift(colour, 0.06)
+    local step = contrast(down, background) >= contrast(up, background) and -0.04 or 0.04
+    local result = colour
+    for _ = 1, 22 do
+        if contrast(result, background) >= target then return result end
+        result = lift(result, step)
+    end
+    return result
+end
+
+-- A colour turned round the hue wheel from `seed`. A Vitreus theme carries one
+-- accent and the terminal asks for six hues; the other five come from the wheel
+-- at a lightness that reads on the ground, never from a grey.
+local function hue_turn(seed, degrees, mode)
+    local h, s = rgb_to_hsl(hex_to_rgb(seed))
+    h = (h + degrees / 360) % 1
+    s = math.max(0.45, math.min(0.78, s))
+    return rgb_to_hex(hsl_to_rgb(h, s, mode == "light" and 0.36 or 0.66))
+end
+
 -- Whether the palette is a light one. Vitreus themes are flat: `tint` is the
 -- surface the shell paints its panels with, so a bright tint means a light
 -- theme (Paper, Milk) and a dark tint a dark one (Glass, Cyber).
@@ -195,13 +228,45 @@ local function expand(raw, mode)
         tokens.secondary = tokens.mint or tokens.wink or tokens.deep
         tokens.tertiary = tokens.mintlo or tokens.mint or tokens.deep
         if mode == "light" then
-            -- A light theme: the panels are the paper, the ink is the text.
-            -- Quiet near-white surfaces from the palette's own `tint`, so a
-            -- cream theme does not turn into a grey one.
-            local paper = desaturate(tokens.tint or tokens.panel or tokens.deep, 0.08, 0.95)
-            tokens.background = paper
-            tokens.surface = mix(paper, "#ffffff", 0.5)
-            tokens.surface_variant = mix(paper, "#ffffff", 0.2)
+            -- A light theme: the palette's own paper is the ground, not a white
+            -- substitute. `tint`, `panel` and `off` are the ladder the shell
+            -- already paints with (a cream theme's cream, its panel, its line),
+            -- so the surfaces step along it and the hue and saturation the
+            -- person picked survive: a pastel stays a pastel.
+            local paper = tokens.tint or tokens.panel or tokens.deep
+            if luminance(paper) < 140 then
+                -- The palette is a dark one and Light was picked anyway: its
+                -- paper can only be one of the light roles it carries.
+                local lightest = paper
+                for _, role in ipairs({ "onmint", "wink", "minthi", "ink", "faint" }) do
+                    local value = tokens[role]
+                    if value and luminance(value) > luminance(lightest) then lightest = value end
+                end
+                paper = lightest
+            end
+            -- A role that sits a step under the paper (a light theme's panel and
+            -- line) is used as it is; anything else is stepped down from the
+            -- paper, so a forced light on a dark palette does not paint its
+            -- panels black.
+            local function below(candidate, amount, tolerance)
+                if candidate and luminance(candidate) < luminance(paper)
+                    and luminance(paper) - luminance(candidate) <= tolerance then
+                    return candidate
+                end
+                return lift(paper, -amount)
+            end
+            local panel = below(tokens.panel, 0.10, 70)
+            local line = below(tokens.off, 0.18, 80)
+            tokens.background = lift(paper, 0.04)
+            tokens.surface = lift(paper, 0.08)
+            tokens.surface_variant = mix(panel, paper, 0.55)
+            tokens.surface_container_lowest = lift(paper, 0.10)
+            tokens.surface_container_low = mix(panel, paper, 0.55)
+            tokens.surface_container = mix(panel, paper, 0.35)
+            tokens.surface_container_highest = lift(line, -0.06)
+            tokens.surface_container_high = mix(tokens.surface_container_highest, line, 0.45)
+            tokens.outline = line
+            tokens.outline_variant = mix(line, paper, 0.45)
             local darks = {}
             for _, role in ipairs({ "ink", "faint" }) do
                 if tokens[role] then darks[#darks + 1] = tokens[role] end
@@ -251,7 +316,9 @@ local function expand(raw, mode)
         tokens.on_surface = ensure_contrast(tokens.on_surface, background, 4.5)
     end
     if tokens.on_surface_variant and background then
-        tokens.on_surface_variant = ensure_contrast(tokens.on_surface_variant, background, 3)
+        -- Still dimmer than the body text, but readable on the palette's own
+        -- paper: on a cream ground the same grey fell to 4.1:1.
+        tokens.on_surface_variant = readable_on(tokens.on_surface_variant, background, 4.5)
     end
     local outline = tokens.outline or tokens.off
     local on_surface = tokens.on_surface or tokens.ink
@@ -265,13 +332,32 @@ local function expand(raw, mode)
         tokens.outline_variant = tokens.outline_variant or mix(outline, background, 0.5)
     end
 
+    -- The accent is also text (links, the active tab), so it is taken along its
+    -- own hue until it reads: 4.5:1, the same as the body text. On a light ground
+    -- it comes down, on a dark one it goes up; a red stays red either way.
+    if background then
+        for _, role in ipairs({ "primary", "secondary", "tertiary", "error" }) do
+            tokens[role] = readable_on(tokens[role], background, 4.5)
+        end
+    end
     for _, role in ipairs({ "primary", "secondary", "tertiary", "error" }) do
         local colour = tokens[role]
         if colour and background then
             tokens[role .. "_fixed_dim"] = tokens[role .. "_fixed_dim"] or mix(colour, background, 0.15)
-            tokens[role .. "_container"] = tokens[role .. "_container"] or mix(colour, background, 0.75)
-            tokens["on_" .. role .. "_container"] = tokens["on_" .. role .. "_container"]
-                or tokens["on_" .. role] or on_surface
+            local container = tokens[role .. "_container"] or mix(colour, background, 0.75)
+            tokens[role .. "_container"] = container
+            -- The text that sits on the accent itself: whichever of the palette's
+            -- inks reads best there, taken to 4.5:1. A bright accent wants dark
+            -- text, and the palette's light one was giving 3.8:1.
+            local best = tokens["on_" .. role] or on_surface
+            for _, candidate in ipairs({ best, on_surface, tokens.ink, "#000000", "#ffffff" }) do
+                if candidate and contrast(candidate, colour) > contrast(best, colour) then best = candidate end
+            end
+            tokens["on_" .. role] = readable_on(best, colour, 4.5)
+            -- And the text on the chip the accent fills lightly: the accent
+            -- itself, dark enough to read on it (the palette's `minthi` gave 1.9).
+            tokens["on_" .. role .. "_container"] =
+                readable_on(tokens["on_" .. role .. "_container"] or colour, container, 4.5)
         end
     end
     if tokens.secondary then
@@ -287,13 +373,16 @@ local function expand(raw, mode)
     end
 
     local term = raw.terminal
+    local given = {}
     if type(term) == "table" then
         for key, value in pairs(term) do
             if type(value) == "string" then
+                given["terminal_" .. snake(key)] = true
                 tokens["terminal_" .. snake(key)] = value:lower()
             elseif type(value) == "table" then
                 for name, colour in pairs(value) do
                     if type(colour) == "string" then
+                        given["terminal_" .. snake(key) .. "_" .. snake(name)] = true
                         tokens["terminal_" .. snake(key) .. "_" .. snake(name)] = colour:lower()
                     end
                 end
@@ -319,6 +408,30 @@ local function expand(raw, mode)
     }
     for name, value in pairs(defaults) do
         if value and tokens[name] == nil then tokens[name] = value end
+    end
+    -- A Vitreus palette carries one accent and the terminal asks for six hues.
+    -- Green, yellow, blue, magenta and cyan come from the wheel around the
+    -- accent, at a lightness that reads on the ground: eight reds are not a
+    -- terminal. What the palette itself names is left exactly as it is.
+    if tokens.primary then
+        local spreads = {
+            terminal_normal_green = 130,
+            terminal_normal_yellow = 52,
+            terminal_normal_blue = 214,
+            terminal_normal_magenta = 300,
+            terminal_normal_cyan = 178,
+        }
+        for name, turn in pairs(spreads) do
+            if not given[name] then tokens[name] = hue_turn(tokens.primary, turn, mode) end
+        end
+    end
+    -- Terminal text has to be read: the wheel and the palette's own red are taken
+    -- to 4.5:1 on the ground, hue kept.
+    for _, suffix in ipairs({ "red", "green", "yellow", "blue", "magenta", "cyan", "white", "black" }) do
+        local name = "terminal_normal_" .. suffix
+        if tokens[name] and tokens.background and suffix ~= "black" then
+            tokens[name] = readable_on(tokens[name], tokens.background, 4.5)
+        end
     end
     local normals = {}
     for name in pairs(tokens) do
