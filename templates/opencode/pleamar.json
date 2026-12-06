@@ -59,12 +59,12 @@
       "light": "background"
     },
     "backgroundPanel": {
-      "dark": "surface_variant",
-      "light": "surface_variant"
+      "dark": "surface",
+      "light": "surface"
     },
     "backgroundElement": {
-      "dark": "surface_variant",
-      "light": "surface_variant"
+      "dark": "surface",
+      "light": "surface"
     },
     "border": {
       "dark": "outline_variant",

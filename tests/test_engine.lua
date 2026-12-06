@@ -203,6 +203,52 @@ eq("plan skips undetected targets", #E.plan(entries, { t = "" }, p, {
 
 eq("parse_lines", table.concat(E.parse_lines("  a \n\nb\r\n"), "|"), "a|b")
 
+-- The window is the palette's tint; the card is the palette's panel; and every
+-- template that paints a window paints it with the window, not with a card.
+local T = dofile("templates.luau")
+local retro = { ink = "#2b2833", faint = "#6a665a", mint = "#e63a3a", mintlo = "#a8242b",
+    minthi = "#ff7b5c", onmint = "#fff3dc", tint = "#d6d0bd", panel = "#bfb9a5",
+    deep = "#2b2833", off = "#a39e8e", alert = "#d81b60" }
+local cyber = { ink = "#d6f7ff", faint = "#7fb4c9", mint = "#2bd6ff", mintlo = "#1a7f9c",
+    minthi = "#ff2bd6", onmint = "#04070d", tint = "#04070d", panel = "#0a1220",
+    deep = "#ff2bd6", off = "#26384a", alert = "#ff2bd6" }
+local function with_wink(raw)
+    local copy = {}
+    for k, v in pairs(raw) do copy[k] = v end
+    copy.wink = E.luminance(copy.tint) > 0.45 * 255 and "#f7f4fb" or copy.ink
+    return copy
+end
+for _, case in ipairs({ { "retro", retro, "light" }, { "cyber", cyber, "dark" } }) do
+    local name, raw, mode = case[1], case[2], case[3]
+    local q = E.Palette.new(with_wink(raw), mode)
+    eq(name .. ": the window is the tint", q:token("background"), raw.tint)
+    eq(name .. ": the card is the panel", q:token("surface"), raw.panel)
+    eq(name .. ": body text reads on the window",
+        E.contrast(q:token("on_surface"), q:token("background")) >= 4.5, true)
+    eq(name .. ": body text reads on the card",
+        E.contrast(q:token("on_surface"), q:token("surface")) >= 4.5, true)
+    eq(name .. ": dim text reads on the card",
+        E.contrast(q:token("on_surface_variant"), q:token("surface")) >= 4.5, true)
+    eq(name .. ": the card stands out",
+        E.contrast(q:token("background"), q:token("surface_container")) >= 1.15, true)
+end
+local rp = E.Palette.new(with_wink(retro), "light")
+local function rendered(name) return E.render(T[name], rp, nil) end
+eq("gimp paints its window with the tint",
+    rendered("gimp/pleamar"):match("@define%-color theme_bg_color%s+#(%x%x%x%x%x%x)"), "d6d0bd")
+eq("umbriel paints its windows with the tint",
+    rendered("umbriel/pleamar"):match('background = "(#%x%x%x%x%x%x)FF'), "#d6d0bd")
+eq("opencode's panel is the palette's panel",
+    rendered("opencode/pleamar"):match('"backgroundPanel":%s*{%s*"dark":%s*"([%w_]+)"'), "surface")
+eq("opencode's element is the palette's panel",
+    rendered("opencode/pleamar"):match('"backgroundElement":%s*{%s*"dark":%s*"([%w_]+)"'), "surface")
+eq("neovim's page is the tint",
+    rendered("neovim/pleamar"):match("base00 = '#(%x%x%x%x%x%x)'"), "d6d0bd")
+eq("btop's page is the tint",
+    rendered("btop/pleamar"):match('theme%[main_bg%]="#(%x%x%x%x%x%x)"'), "d6d0bd")
+eq("kitty's page is the tint",
+    rendered("kitty/pleamar"):match("background #(%x%x%x%x%x%x)"), "d6d0bd")
+
 if failures > 0 then
     print(string.format("%d failure(s)", failures))
     os.exit(1)

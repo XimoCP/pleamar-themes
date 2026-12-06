@@ -360,6 +360,11 @@ local function expand(raw, mode)
         -- paper: on a cream ground the same grey fell to 4.1:1.
         tokens.on_surface_variant = readable_on(tokens.on_surface_variant, background, 4.5)
     end
+    if tokens.on_surface_variant and tokens.surface then
+        -- And on the card, which is now the palette's own panel and can be a
+        -- step away from the page (Umbriel's unfocused title bar fell to 3.6:1).
+        tokens.on_surface_variant = readable_on(tokens.on_surface_variant, tokens.surface, 4.5)
+    end
     local outline = tokens.outline or tokens.off
     local on_surface = tokens.on_surface or tokens.ink
     if surface and background then

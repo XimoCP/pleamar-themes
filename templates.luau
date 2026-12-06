@@ -384,12 +384,12 @@ inactive_colors={{colors.on_background.default.hex}}, {{colors.surface.default.h
       "light": "background"
     },
     "backgroundPanel": {
-      "dark": "surface_variant",
-      "light": "surface_variant"
+      "dark": "surface",
+      "light": "surface"
     },
     "backgroundElement": {
-      "dark": "surface_variant",
-      "light": "surface_variant"
+      "dark": "surface",
+      "light": "surface"
     },
     "border": {
       "dark": "outline_variant",
@@ -1872,7 +1872,7 @@ panel[type="autocomplete-richlistbox"],
    fall back to these instead of GIMP's custom palette above. Without
    this they'd stay unthemed since the system gtk.css never loads inside
    a Flatpak sandbox. */
-@define-color theme_bg_color            {{colors.surface.default.hex}};
+@define-color theme_bg_color            {{colors.background.default.hex}};
 @define-color theme_fg_color            {{colors.on_surface.default.hex}};
 @define-color theme_base_color          {{colors.surface_container.default.hex}};
 @define-color theme_text_color          {{colors.on_surface.default.hex}};
@@ -2059,8 +2059,14 @@ popover modelbutton:hover, popover menuitem:hover {
 @define-color pleamar_error {{colors.error.default.hex}};
 @define-color pleamar_border {{colors.outline_variant.default.hex}};
 
-window, button, entry, menubar, headerbar {
+window {
     background-color: @pleamar_bg;
+    color: @pleamar_fg;
+    border-color: @pleamar_border;
+}
+
+button, entry, menubar, headerbar {
+    background-color: @pleamar_surface;
     color: @pleamar_fg;
     border-color: @pleamar_border;
 }
@@ -2082,8 +2088,14 @@ button:checked, row:selected, .suggested-action {
 @define-color pleamar_error {{colors.error.default.hex}};
 @define-color pleamar_border {{colors.outline_variant.default.hex}};
 
-window, button, entry, menubar, headerbar {
+window {
     background-color: @pleamar_bg;
+    color: @pleamar_fg;
+    border-color: @pleamar_border;
+}
+
+button, entry, menubar, headerbar {
+    background-color: @pleamar_surface;
     color: @pleamar_fg;
     border-color: @pleamar_border;
 }
