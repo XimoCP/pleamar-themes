@@ -286,7 +286,7 @@ local function expand(raw, mode)
         -- cards with — when it is a step from the window and not a world away (a
         -- forced mode carries the other mode's panel). Otherwise they are worked
         -- out from the window, and always a step that can be seen: a near-white
-        -- theme's panel is #eeeeee, 1.06 from its paper.
+        -- theme's panel is #eeeeee, 1.08 from its paper and kept.
         local close = math.abs(luminance(panel) - luminance(window)) <= 80
         local card = panel
         if not close or contrast(panel, window) < 1.04 then
@@ -345,8 +345,8 @@ local function expand(raw, mode)
 
     local surface = tokens.surface or tokens.panel
     local background = tokens.background or tokens.deep
-    -- Text an app shows has to be readable on the surface it sits on: 4.5:1
-    -- for the main text, 3:1 for the dimmed one.
+    -- Text an app shows has to be readable on what it sits on: 4.5:1 for the
+    -- main text and the dimmed one, on the window and on the card.
     if tokens.on_surface and background then
         tokens.on_surface = readable_on(tokens.on_surface, background, 4.5)
     end

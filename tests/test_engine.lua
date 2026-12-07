@@ -232,6 +232,11 @@ for _, case in ipairs({ { "retro", retro, "light" }, { "cyber", cyber, "dark" } 
     eq(name .. ": the card stands out",
         E.contrast(q:token("background"), q:token("surface_container")) >= 1.15, true)
 end
+-- A panel that is already a step is kept as written; one that is not is pushed,
+-- which is what the README says the cards do.
+eq("retro: the card is the panel as written", E.Palette.new(with_wink(retro), "light"):token("surface"), "#bfb9a5")
+eq("near-white: a panel 8% away is kept", E.Palette.new(with_wink(nearw), "light"):token("surface"), "#eeeeee")
+
 local rp = E.Palette.new(with_wink(retro), "light")
 local function rendered(name) return E.render(T[name], rp, nil) end
 eq("gimp paints its window with the tint",

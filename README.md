@@ -186,17 +186,23 @@ the body text, the dimmed text and any accent used as text, and the same on the
 accent's own fill and its pale chip. The hue is always kept: on a light ground an
 accent is darkened, never tinted grey; on a bright one, the text on it goes dark.
 
-The cards are the palette's `panel` when it is a step from the window and not a
-world away; when it is not (a near-white theme's own is `#eeeeee`, 1.06 from its
-paper), they are worked out from the window and pushed until they can be seen,
-because a step you cannot see is not a step.
+The cards start from the palette's `panel` when it is a step from the window and
+not a world away, and are pushed from there until they can be seen: that is the
+palette's panel as written in a theme whose panel is already a step (Retro), and
+one step further in a theme whose panel is not (Milk's `#e6eaf2` is 1.048, so the
+card is `#dbdee4`). When the panel is a world away — a forced mode carries the
+other mode's panel — the cards are worked out from the window instead. A
+near-white theme's own panel (`#eeeeee`, 1.083 from its paper) is kept, because a
+step of 8 % is a step; one that cannot be seen is not.
 
 A dark `tint` (Glass, Cyber) is the window in the same way, and its `panel` the
 cards. A palette asked for the mode it is not in has no such paper: forcing
 **Light** on a dark palette takes its lightest role as the window, and **Dark**
 on a light one takes its darkest down to a ground; the text follows the same
 rule, because a light palette's ink is invisible on the ground it is being
-forced into.
+forced into. A tint that is neither clearly light nor clearly dark (between 90
+and 140 of luminance) has no paper of its own either, and takes the same way
+out; none of the shipped themes sits there.
 
 The terminal is the one place where a palette with a single accent cannot give
 what a terminal needs: green, yellow, blue, magenta and cyan are placed at the
