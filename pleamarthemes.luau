@@ -208,15 +208,89 @@ local function find_zen_profile(done)
     next_root()
 end
 
+-- Discord itself takes no themes: the mods for it do, each from a `themes` folder
+-- of its own. A mod's folder is there once it has been started, and only those are
+-- written: `ls` on each, and the ones that answer are the ones installed.
+local DISCORD = {
+    { "discord_vencord", CONFIG .. "/Vencord" },
+    { "discord_vencord_flatpak", ENV.HOME .. "/.var/app/com.discordapp.Discord/config/Vencord" },
+    { "discord_equicord", CONFIG .. "/Equicord" },
+    { "discord_vesktop", CONFIG .. "/vesktop" },
+    { "discord_vesktop_flatpak", ENV.HOME .. "/.var/app/dev.vencord.Vesktop/config/vesktop" },
+    { "discord_equibop", CONFIG .. "/equibop" },
+    { "discord_betterdiscord", CONFIG .. "/BetterDiscord" },
+}
+local function find_discord(found, done)
+    local i = 0
+    local function step()
+        i = i + 1
+        local mod = DISCORD[i]
+        if not mod then done(found); return end
+        run("ls", { mod[2] }, function(_, code)
+            if code == 0 then found[mod[1]] = mod[2] end
+            step()
+        end)
+    end
+    step()
+end
+
+-- Obsidian keeps its snippets inside each vault, and its own obsidian.json says where the vaults are. Only a vault
+-- that answers with its `.obsidian` folder is written: one on a drive that is not mounted is left out, not made anew.
+local OBSIDIAN = {
+    CONFIG .. "/obsidian/obsidian.json",
+    ENV.HOME .. "/.var/app/md.obsidian.Obsidian/config/obsidian/obsidian.json",
+}
+local function find_obsidian(found, done)
+    local paths, seen, vaults = {}, {}, {}
+    local function check(i)
+        local path = paths[i]
+        if not path then
+            if #vaults > 0 then found.obsidian_vaults = vaults end
+            done(found)
+            return
+        end
+        run("ls", { path .. "/.obsidian" }, function(_, code)
+            if code == 0 then vaults[#vaults + 1] = path end
+            check(i + 1)
+        end)
+    end
+    local function read(i)
+        if not OBSIDIAN[i] then table.sort(paths); check(1); return end
+        run("cat", { OBSIDIAN[i] }, function(out, code)
+            local ok, conf = false, nil
+            if code == 0 then ok, conf = pcall(json.decode, out) end
+            if ok and type(conf) == "table" and type(conf.vaults) == "table" then
+                for _, vault in pairs(conf.vaults) do
+                    local path = type(vault) == "table" and vault.path
+                    if type(path) == "string" and path:sub(1, 1) == "/" and not seen[path] then
+                        seen[path] = true
+                        paths[#paths + 1] = path
+                    end
+                end
+            end
+            read(i + 1)
+        end)
+    end
+    read(1)
+end
+
+-- Ghostty reads its files again when it is asked over D-Bus. `--auto-start=no`:
+-- without it, asking a Ghostty that is not running would open one. Not SIGUSR2:
+-- a Ghostty from before 1.2 does not know it, and would be closed by it.
+local function reload_ghostty(done)
+    run("busctl", { "--user", "--auto-start=no", "call", "com.mitchellh.ghostty", "/com/mitchellh/ghostty",
+        "org.gtk.Actions", "Activate", "sava{sv}", "reload-config", "0", "0" }, function() done() end)
+end
+
 local function detect(done)
     find_gimp_version(function(version)
         find_steam_skin(function(skin)
             find_zen_profile(function(profile)
-                done({
+                find_discord({
                     gimp_version = version,
                     steam_skin = skin,
                     zen_profile = profile,
-                })
+                }, function(found) find_obsidian(found, done) end)
             end)
         end)
     end)
@@ -272,6 +346,7 @@ local function write_item(item)
                     run("kitty", { "@", "set-colors", "--all", target }, function() done() end)
                     return
                 end
+                if wrote and i == last and item.reload == "ghostty" then reload_ghostty(done); return end
                 done()
             end)
         end)
@@ -300,6 +375,7 @@ local function restore_plan(plan, done)
             run("pywalfox", { "update" }, function() step() end)
             return
         end
+        if job.reload == "ghostty" then reload_ghostty(step); return end
         step()
     end
     local function step()
@@ -470,9 +546,9 @@ for _, app in ipairs(apps) do
             schedule()
             return
         end
-        --  Switched off: the add-on stops writing this app. For the three that replaced a file of the person's
-        --  (GIMP, Steam, Pywalfox) that also means giving the file back: "off" has to mean it is theirs again, or
-        --  the panel says off while the app still wears our colours. The other eleven only have a file the add-on
+        --  Switched off: the add-on stops writing this app. For the five that own what the app reads
+        --  (GIMP, Steam, Pywalfox, Ghostty, Obsidian) that also means giving the file back: "off" has to mean it is theirs again, or
+        --  the panel says off while the app still wears our colours. The others only have a file the add-on
         --  owns by name and the app points at, so there is nothing to give back and the last one stays.
         if not takes_over(app.id) then
             text.notice = app.label .. " off: stops writing it; its colours stay."
@@ -503,7 +579,7 @@ on("restore_originals", function()
     for _, app in ipairs(apps) do ids[app.id] = true end
     restore_apps(ids, function(kept, err)
         if err then text.notice = err; return end
-        --  The three that had something of the person's are switched off too, or the next palette change writes over
+        --  The five that had something of the person's are switched off too, or the next palette change writes over
         --  what has just been put back and the button would be undone a second later.
         local off = 0
         for _, app in ipairs(apps) do
