@@ -36,6 +36,9 @@ from datetime import datetime, timedelta
 POLL = 0.25
 KEEPER_TIMEOUT = 8.0
 STOP_DEADLINE = 2.0
+STATE_OFF_GRACE = 3.0     # the shell saves addons-state.json right before it sends the stop
+                          # fact (~25 ms later); leaving into that gap loses the order and
+                          # makes the shell wait its 4 s backstop for nothing
 SETTLE_AFTER_CONNECT = 0.35   # the scene's first frame comes ~200 ms after its socket
 SETTLE_TRANSITION = 0.15
 
@@ -139,6 +142,8 @@ class Watcher:
         self.stopping = False
         self.stopped_answered = False
         self.stop_deadline = 0.0
+        # the moment the state file first said "off": the stop fact may still be in flight
+        self.state_off_since = None
         self.keeper_proc = None
         self.palette_sig = None
         self.mode = None
@@ -472,9 +477,24 @@ class Watcher:
                 if self.wayland_path and self.compositor_sig() != self.wayland_sig:
                     self.log("the compositor is gone; exiting")
                     break
-                if not self.stopping and not self.enabled_in_state():
-                    self.log("the add-on is no longer enabled in addons-state.json; exiting")
-                    break
+                if not self.stopping:
+                    if self.enabled_in_state():
+                        self.state_off_since = None
+                    elif self.scene_up():
+                        # a scene that is up hears the shell's stop order itself
+                        self.log("the add-on is no longer enabled in addons-state.json; exiting")
+                        break
+                    elif self.state_off_since is None:
+                        # the shell saves the state file right before it sends the stop
+                        # fact; keep listening through that gap instead of leaving into it
+                        self.state_off_since = time.monotonic()
+                        self.log("the add-on is off in addons-state.json; waiting for the stop order")
+                    elif time.monotonic() - self.state_off_since >= STATE_OFF_GRACE:
+                        # the order never arrived. themes_off asks the scene for nothing
+                        # (it only writes watch.stop and answers done), so there is no
+                        # cleanup to wake a scene for: leave.
+                        self.log("the stop order never arrived; the add-on is off; exiting")
+                        break
                 self.read_mode()
             if self.stopping and (self.stopped_answered or time.monotonic() > self.stop_deadline):
                 break
@@ -495,9 +515,9 @@ class Watcher:
             if up:
                 time.sleep(self.tick)             # the scene is awake; it hears the shell itself
                 continue
-            if (self.auto_pending or changed) and not self.stopping:
+            if (self.auto_pending or changed) and not self.stopping and self.state_off_since is None:
                 self.auto_pending = False
-                self.wake([])
+                self.wake([])                    # off in the state file: not a palette wake
                 continue
             if self.listener is None:
                 try:
