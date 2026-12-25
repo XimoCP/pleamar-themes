@@ -410,6 +410,35 @@ class WatchTest(unittest.TestCase):
             time.sleep(0.05)
         self.assertFalse(os.path.exists(sock))
 
+    def test_drop_stale_slot_drops_zero_centre_with_a_real_size(self):
+        lines = ["text slot_mon DP-3", "fact slot_open true", "fact slot_x 0.0",
+                 "fact slot_y 0.0", "fact slot_w 600.0", "fact slot_h 500.0"]
+        self.assertEqual(ptwatch.drop_stale_slot(lines),
+                         ["text slot_mon DP-3", "fact slot_open true",
+                          "fact slot_w 600.0", "fact slot_h 500.0"])
+
+    def test_drop_stale_slot_keeps_a_real_centre_and_zero_size(self):
+        lines = ["fact slot_x 1200.0", "fact slot_y 400.0", "fact slot_w 600.0"]
+        self.assertEqual(ptwatch.drop_stale_slot(lines), lines)
+        lines = ["fact slot_x 0.0", "fact slot_y 0.0", "fact slot_w 0.0"]
+        self.assertEqual(ptwatch.drop_stale_slot(lines), lines)
+
+    def test_drop_stale_slot_edges(self):
+        self.assertEqual(ptwatch.drop_stale_slot(["fact slot_w abc", "fact slot_x 0.0"]),
+                         ["fact slot_w abc", "fact slot_x 0.0"])
+        self.assertEqual(ptwatch.drop_stale_slot(["fact slot_w -1", "fact slot_x 0.0"]),
+                         ["fact slot_w -1", "fact slot_x 0.0"])
+        self.assertEqual(ptwatch.drop_stale_slot(["fact slot_w nan", "fact slot_x 0.0"]),
+                         ["fact slot_w nan", "fact slot_x 0.0"])
+        self.assertEqual(ptwatch.drop_stale_slot(["fact slot_w inf", "fact slot_x 0.0"]),
+                         ["fact slot_w inf", "fact slot_x 0.0"])
+        self.assertEqual(ptwatch.drop_stale_slot(["fact slot_w 600", "fact slot_x 0", "fact slot_y 0"]),
+                         ["fact slot_w 600"])
+        self.assertEqual(ptwatch.drop_stale_slot(["fact slot_w 600", "fact slot_x 0.0", "fact slot_y 10.0"]),
+                         ["fact slot_w 600", "fact slot_y 10.0"])
+        self.assertEqual(ptwatch.drop_stale_slot(["fact slot_w 600", "fact slot_x abc", "fact slot_y 0.0"]),
+                         ["fact slot_w 600", "fact slot_x abc"])
+
     def test_deliver_times_out_without_a_scene(self):
         self.w.keeper = "/bin/true"
         t0 = time.monotonic()
