@@ -34,6 +34,7 @@ scene PleamarThemes {
         "Obsidian"                                 = "Obsidian"
         "Telegram"                                 = "Telegram"
         "Spotify"                                  = "Spotify"
+        "Nimbra"                                   = "Nimbra"
         //  The picker's four ways, and the two pills above the lists.
         "Theme"                                    = "Tema"
         "Auto"                                     = "Auto"                          // the same word in Spanish
@@ -51,7 +52,7 @@ scene PleamarThemes {
 
     permissions {
         services: "files", "files.write", "env"
-        run: "mkdir", "cp", "mv", "cat", "rm", "ls", "date", "awww", "pywalfox", "kitty", "busctl", "pleamar", "bin/pleamar-themes-watch", "bin/pleamar-prompt-nudge", "spicetify", "pkill"
+        run: "mkdir", "cp", "mv", "cat", "rm", "ls", "date", "awww", "pywalfox", "kitty", "busctl", "pleamar", "bin/pleamar-themes-watch", "bin/pleamar-prompt-nudge", "spicetify", "bin/pleamar-nimbra-merge", "pkill"
         //  bin/pleamar-themes-watch: the small watcher that starts the scene again when it is needed; pkill: stopping this scene's keeper when it leaves on its own; bin/pleamar-prompt-nudge: bytes to the prompt FIFO so idle shells repaint.
     }
 
@@ -138,6 +139,7 @@ scene PleamarThemes {
     fact app_obsidian = 0
     fact app_telegram = 0
     fact app_spicetify = 0
+    fact app_nimbra = 0
     fact avail_gimp = 0
     fact avail_steam = 0
     fact avail_zen = 0
@@ -145,6 +147,7 @@ scene PleamarThemes {
     fact avail_obsidian = 0
     fact avail_telegram = 0
     fact avail_spicetify = 0
+    fact avail_nimbra = 0
     fact frame_bg = 0                                     // "Frame fill" (logic keeps it in settings.json): Umbriel's frame fill = the window background
     fact mode_k = 0
     fact wk_on = false                                    // the walk is on: the surface asks for the keyboard only then
@@ -192,7 +195,7 @@ scene PleamarThemes {
     let left = slx - slot_w / 2
     let top = sly - slot_h / 2
     let colw = (slot_w - 10 * u) / 2
-    let rh = clamp((slot_h - 72 * u) / 11, 26 * u, 48 * u)
+    let rh = clamp((slot_h - 72 * u) / 12, 26 * u, 48 * u)
     let rx = left + colw + 10 * u
 
     group {
@@ -225,6 +228,7 @@ scene PleamarThemes {
             let y8 = y7 + rh
             let y9 = y8 + rh
             let y10 = y9 + rh
+            let y11 = y10 + rh
 
 
             //  ── left column ──
@@ -316,6 +320,15 @@ scene PleamarThemes {
             zone box r21 { from: left, y10; size: colw, rh; corner: 9 * u; cursor: pointer; label: "Spotify"; active: here > 0.5 and y10 < top + slot_h - 4 * u }
             let tog_spicetify = if(avail_spicetify > 0.5, 1 - app_spicetify, app_spicetify)
             on press r21 { app_spicetify = tog_spicetify }
+
+            let tog_nimbra = if(avail_nimbra > 0.5, 1 - app_nimbra, app_nimbra)
+            let h22 = if(app_nimbra > 0.5 or r22.hover > 0.5, 1, 0)
+            box { from: left, y11 + 4 * u; size: colw, rh - 8 * u; corner: 9 * u; color: mint; opacity: 6% * r22.hover * shown }
+            PRound(x: left + 2.4 * u, y: y11 + 4 * u, w: colw - 4.8 * u, h: rh - 8 * u, r: 6.6 * u, s: 33, wd: 1.5 * u, c: mix(p_faint, mint, app_nimbra * avail_nimbra), a: (0.45 + 0.4 * app_nimbra) * shown, f: h22 * fr)
+            PSwitch(sx: left + colw - 28 * u, sy: y11 + rh / 2, on: app_nimbra * avail_nimbra, av: shown, s: 6, f: h22 * fr)
+            text "Nimbra" { at: left + 14 * u, y11 + rh / 2; anchor: left center; size: 13 * u; weight: 600; width: colw - 58 * u; lines: 1; color: mix(p_faint, p_ink, app_nimbra * avail_nimbra); opacity: shown; family: "Space Grotesk" }
+            zone box r22 { from: left, y11; size: colw, rh; corner: 9 * u; cursor: pointer; label: "Nimbra"; active: here > 0.5 and y11 < top + slot_h - 4 * u }
+            on press r22 { app_nimbra = tog_nimbra }
 
 
             //  ── right column ──

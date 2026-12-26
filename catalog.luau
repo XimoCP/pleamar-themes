@@ -41,4 +41,5 @@ return {
     { id = "obsidian", app = "obsidian", input = "obsidian/pleamar", file = "templates/obsidian/pleamar.css", output = "{{obsidian_vaults}}/.obsidian/snippets/pleamar.css", detect = "obsidian_vaults", marker = "/* pleamar-theme-engine */", takeover = true },
     { id = "telegram", app = "telegram", input = "telegram/pleamar", file = "templates/telegram/pleamar.tdesktop-theme", output = "$XDG_CONFIG_HOME/pleamar-themes/telegram.tdesktop-theme", detect = "telegram", marker = "// pleamar-theme-engine" },
     { id = "spicetify", app = "spicetify", input = "spicetify/color", file = "templates/spicetify/color.ini", output = "$XDG_CONFIG_HOME/spicetify/Themes/pleamar/color.ini", detect = "spicetify", marker = "; pleamar-theme-engine", reload = "spicetify" },
+    { id = "nimbra", app = "nimbra", input = "nimbra/theme", file = "templates/nimbra/theme.json", output = "$XDG_DATA_HOME/nimbra/settings.json", detect = "nimbra", marker = "pleamar-theme-engine" },
 }

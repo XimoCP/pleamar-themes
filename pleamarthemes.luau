@@ -364,6 +364,15 @@ local function find_spicetify(done)
     end)
 end
 
+-- Nimbra's settings live in $XDG_DATA_HOME/nimbra/settings.json; the probe
+-- only has to say the file exists. The merge itself runs only when Nimbra
+-- is not running (bin/pleamar-nimbra-merge checks), and takes effect on
+-- the next launch: Nimbra reads settings.json once at startup.
+local function find_nimbra(done)
+    run("ls", { (ENV.XDG_DATA_HOME or (ENV.HOME .. "/.local/share")) .. "/nimbra/settings.json" },
+        function(_, code) done(code == 0 and "nimbra" or nil) end)
+end
+
 local function detect(done)
     find_gimp_version(function(version)
         find_steam_skin(function(skin)
@@ -377,7 +386,9 @@ local function detect(done)
                         found.telegram = telegram
                         find_spicetify(function(spicetify)
                             found.spicetify = spicetify
-                            find_obsidian(found, function(f)
+                            find_nimbra(function(nimbra)
+                                found.nimbra = nimbra
+                                find_obsidian(found, function(f)
                                 --  Availability for the panel: an app with a probe
                                 --  shows greyed out (and refuses the press) until
                                 --  its probe succeeds. Apps without a probe are
@@ -388,6 +399,7 @@ local function detect(done)
                                 fact.avail_obsidian = f.obsidian_vaults ~= nil and 1 or 0
                                 fact.avail_telegram = f.telegram ~= nil and 1 or 0
                                 fact.avail_spicetify = f.spicetify ~= nil and 1 or 0
+                                fact.avail_nimbra = f.nimbra ~= nil and 1 or 0
                                 local discord = false
                                 for _, mod in ipairs(DISCORD) do
                                     if f[mod[1]] then discord = true end
@@ -396,7 +408,7 @@ local function detect(done)
                                 --  An app that was on but is gone now turns off
                                 --  instead of showing an on switch that writes
                                 --  nothing.
-                                for _, id in ipairs({ "gimp", "steam", "zen", "discord", "obsidian", "telegram", "spicetify" }) do
+                                for _, id in ipairs({ "gimp", "steam", "zen", "discord", "obsidian", "telegram", "spicetify", "nimbra" }) do
                                     if fact["avail_" .. id] == 0 and settings[id] then
                                         settings[id] = false
                                         fact["app_" .. id] = 0
@@ -410,6 +422,7 @@ local function detect(done)
                 end)
             end)
         end)
+    end)
     end)
 end
 
@@ -457,10 +470,28 @@ local function write_target(item, target, done)
     end)
 end
 
+--  Nimbra's settings.json holds every preference, so it is never replaced:
+--  the rendered theme goes to a scratch file and bin/pleamar-nimbra-merge
+--  merges only theme_colors/custom_colors into the existing file, and only
+--  when Nimbra is not running. The theme takes effect on the next launch.
+local function merge_nimbra(item, target, done)
+    if not pcall(sys.call, "files.write", "nimbra-theme.json", item.content) then
+        done(false)
+        return
+    end
+    run("bin/pleamar-nimbra-merge", { DATA .. "/nimbra-theme.json", target }, function(_, code)
+        done(code == 0)
+    end)
+end
+
 local function write_item(item)
     local last = #item.outputs
     for i, target in ipairs(item.outputs) do
         enqueue(function(done)
+            if item.id == "nimbra" then
+                merge_nimbra(item, target, done)
+                return
+            end
             write_target(item, target, function(wrote)
                 --  kitty reads its theme once, when it starts: `kitty @ set-colors` makes the windows that are
                 --  open read it again, so the colours change without closing one. It needs `allow_remote_control`

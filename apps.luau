@@ -25,4 +25,5 @@ return {
     { id = "obsidian", label = "Obsidian", off = true },
     { id = "telegram", label = "Telegram", off = true },
     { id = "spicetify", label = "Spotify (Spicetify)", off = true },
+    { id = "nimbra", label = "Nimbra", off = true },
 }
