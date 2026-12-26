@@ -6,6 +6,8 @@
 fifo="${XDG_CACHE_HOME:-$HOME/.cache}/pleamar/prompt.fifo"
 [ -p "$fifo" ] || exit 0
 exec 3<> "$fifo" || exit 0
-printf 'x' >&3
+# One byte per shell that may be watching: a single byte is consumed by
+# only one reader, so write enough for several idle shells.
+printf 'xxxxxxxx' >&3
 exec 3>&-
 exit 0

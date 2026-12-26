@@ -19,9 +19,12 @@ mkdir -p "${${_pleamar_nudge_fifo}%/*}" 2>/dev/null
 [[ -p $_pleamar_nudge_fifo ]] || mkfifo "$_pleamar_nudge_fifo" 2>/dev/null || return 0
 
 _pleamar_nudge_handler() {
-    # Drain whatever arrived, then repaint. `reset-prompt` re-runs the
-    # prompt hooks, so oh-my-posh reads the theme file again.
-    while read -k 1 -t 0 _pleamar_byte 2>/dev/null; do :; done
+    # Drain the FIFO (not stdin) so the watch does not fire again on the
+    # byte that is still sitting there, then re-run the prompt hooks:
+    # `reset-prompt` alone only redraws the old prompt, while oh-my-posh
+    # re-reads the theme file inside its precmd hook.
+    while read -u "$PLEAMAR_PROMPT_NUDGE_FD" -k 1 -t 0 _pleamar_byte 2>/dev/null; do :; done
+    if (( $+functions[_omp_precmd] )); then _omp_precmd; fi
     zle reset-prompt
 }
 
