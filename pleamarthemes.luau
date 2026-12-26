@@ -691,17 +691,58 @@ every(600000, function()
     if MODES[mode_index] == "auto" then schedule() end
 end)
 
+--  Apps whose switch only means something when the app is installed: turning
+--  one on without the app present leaves the switch off, like Vitreus's own
+--  settings do with a missing program. Other apps write their own files, so
+--  they can be switched on before anything is installed.
+local function probe_present(id, done)
+    if id == "telegram" then
+        local dirs = {
+            (ENV.XDG_DATA_HOME or (ENV.HOME .. "/.local/share")) .. "/TelegramDesktop",
+            ENV.HOME .. "/.var/app/org.telegram.desktop/.local/share/TelegramDesktop",
+        }
+        local i = 0
+        local function step()
+            i = i + 1
+            if not dirs[i] then done(false); return end
+            run("ls", { dirs[i] }, function(_, code)
+                if code == 0 then done(true); return end
+                step()
+            end)
+        end
+        step()
+        return
+    end
+    if id == "spicetify" then
+        run("ls", { CONFIG .. "/spicetify" }, function(_, code)
+            done(code == 0)
+        end)
+        return
+    end
+    done(true)
+end
+
 for _, app in ipairs(apps) do
     on("fact:app_" .. app.id, function(value)
         touch()
         local on = value == true or value == 1
         if settings[app.id] == on then return end
-        settings[app.id] = on
-        save_settings()
         if on then
-            schedule()
+            probe_present(app.id, function(present)
+                if not present then
+                    --  Not installed: the switch stays off and nothing is saved.
+                    fact["app_" .. app.id] = 0
+                    text.notice = app.label .. " is not installed; switch stays off."
+                    return
+                end
+                settings[app.id] = true
+                save_settings()
+                schedule()
+            end)
             return
         end
+        settings[app.id] = false
+        save_settings()
         --  Switched off: the add-on stops writing this app. For the five that own what the app reads
         --  (GIMP, Steam, Pywalfox, Ghostty, Obsidian) that also means giving the file back: "off" has to mean it is theirs again, or
         --  the panel says off while the app still wears our colours. The others only have a file the add-on
