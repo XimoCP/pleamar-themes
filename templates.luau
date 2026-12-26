@@ -603,13 +603,13 @@ inactive_colors={{colors.on_background.default.hex}}, {{colors.surface.default.h
   "$schema": "https://raw.githubusercontent.com/JanDeDobbeleer/oh-my-posh/main/themes/schema.json",
   "__engine": "pleamar-theme-engine",
   "palette": {
-    "color0": "{{colors.terminal_normal_black.default.hex}}",
-    "color1": "{{colors.terminal_normal_red.default.hex}}",
-    "color2": "{{colors.terminal_normal_green.default.hex}}",
-    "color3": "{{colors.terminal_normal_yellow.default.hex}}",
-    "color4": "{{colors.terminal_normal_blue.default.hex}}",
-    "color5": "{{colors.terminal_normal_magenta.default.hex}}",
-    "color6": "{{colors.terminal_normal_cyan.default.hex}}"
+    "color0": "{{colors.background.default.hex}}",
+    "color1": "{{colors.error.default.hex}}",
+    "color2": "{{colors.primary.default.hex}}",
+    "color3": "{{colors.on_surface.default.hex}}",
+    "color4": "{{colors.primary.default.hex}}",
+    "color5": "{{colors.error.default.hex}}",
+    "color6": "{{colors.secondary.default.hex}}"
   },
   "blocks": [
     {
