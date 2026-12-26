@@ -156,6 +156,7 @@ reload by themselves.
 | Pywalfox | `~/.cache/wal/colors.json` | install the [Pywalfox](https://github.com/Frewacom/pywalfox) extension and its native host; pick Light or Dark in its settings | Yes: the host watches the file |
 | Telegram | `~/.config/pleamar-themes/telegram.tdesktop-theme` | load the file once (Settings > Chat background > Choose from file); afterwards Telegram watches it | Yes: Telegram watches the applied theme file |
 | Spotify (Spicetify) | `~/.config/spicetify/Themes/pleamar/color.ini` | install [Spicetify](https://spicetify.app/) and set the theme to `pleamar` (`spicetify config current_theme pleamar`); the add-on runs `spicetify apply` after a write, which restarts Spotify | No: `spicetify apply` restarts Spotify |
+| Nimbra | `~/.local/share/nimbra/settings.json` (merged, never replaced) | close Nimbra; the add-on merges only `theme_colors`/`custom_colors` and keeps the original as `settings.json.pleamar-orig` | No: Nimbra reads settings once at startup |
 
 Pywalfox reads a pywal file, and those are always dark: `color0` is the
 background and `color7`/`color15` the text. The add-on keeps that shape in light
