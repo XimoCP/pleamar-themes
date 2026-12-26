@@ -19,6 +19,7 @@ return {
     { id = "qt", app = "kdeqt", input = "qt/pleamar", file = "templates/qt/pleamar.conf", output = { "$XDG_CONFIG_HOME/qt5ct/colors/pleamar.conf", "$XDG_CONFIG_HOME/qt6ct/colors/pleamar.conf" }, marker = "# pleamar-theme-engine" },
     { id = "opencode", app = "opencode", input = "opencode/pleamar", file = "templates/opencode/pleamar.json", output = "$XDG_CONFIG_HOME/opencode/themes/pleamar.json", marker = "pleamar-theme-engine" },
     { id = "oh_my_posh", app = "ohmyposh", input = "oh-my-posh/pleamar-palette", file = "templates/oh-my-posh/pleamar-palette.json", output = "$XDG_CONFIG_HOME/oh-my-posh/pleamar-palette.json", marker = "pleamar-theme-engine" },
+    { id = "oh_my_posh_theme", app = "ohmyposh", input = "oh-my-posh/pleamar-theme", file = "templates/oh-my-posh/pleamar.omp.json", output = "$XDG_CONFIG_HOME/oh-my-posh/pleamar.omp.json", marker = "pleamar-theme-engine" },
     { id = "fastfetch", app = "fastfetch", input = "fastfetch/pleamar", file = "templates/fastfetch/pleamar.jsonc", output = "$XDG_CONFIG_HOME/fastfetch/themes/pleamar.jsonc", marker = "// pleamar-theme-engine" },
     { id = "umbriel", app = "umbriel", input = "umbriel/pleamar", file = "templates/umbriel/pleamar.toml", output = "$XDG_CONFIG_HOME/umbriel/pleamar.toml", marker = "# pleamar-theme-engine" },
     { id = "zen_chrome", app = "zen", input = "zen-browser/pleamar-userChrome", file = "templates/zen-browser/pleamar-userChrome.css", output = "{{zen_profile}}/chrome/userChrome.css", detect = "zen_profile", marker = "/* pleamar-theme-engine */" },

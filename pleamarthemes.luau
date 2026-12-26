@@ -103,21 +103,42 @@ local SHELL_IRIS = (ENV.XDG_DATA_HOME or (ENV.HOME .. "/.local/share")) .. "/ple
 local ROLE_SET = {}
 for _, role in ipairs(ROLES) do ROLE_SET[role] = true end
 
-local function seed_palette(done)
+-- The palette's wider set and its terminal's colours: the shell keeps them in the same file. It cannot send
+-- them as facts (a scene declares its facts one by one), so they are read from here. A palette that names
+-- none leaves them empty and nothing changes.
+local WIDE, TERMINAL = {}, nil
+
+-- Reads the shell's palette file. `with_facts` also takes the eleven roles from it and sets them as facts: what
+-- a scene restarted by vitreus-keep does, so it does not draw the defaults until the next theme change.
+local function read_shell_palette(with_facts, done)
     run("cat", { SHELL_PALETTE }, function(out)
+        local o = tostring(out or "")
         local found = false
-        for role, hex in tostring(out or ""):gmatch('"([%w_]+)"%s*:%s*"(#%x+)"') do
-            if ROLE_SET[role] then
-                local r, g, b = E.hex_to_rgb(hex)
-                fact["pal_" .. role .. "_r"] = r
-                fact["pal_" .. role .. "_g"] = g
-                fact["pal_" .. role .. "_b"] = b
-                found = true
+        WIDE, TERMINAL = {}, nil
+        local ok, whole = false, nil
+        if type(json) == "table" and type(json.decode) == "function" then ok, whole = pcall(json.decode, o) end
+        if ok and type(whole) == "table" then
+            for k, v in pairs(whole) do
+                if type(v) == "string" and not ROLE_SET[k] and k ~= "wink" then WIDE[k] = v end
+            end
+            if type(whole.terminal) == "table" then TERMINAL = whole.terminal end
+        end
+        if with_facts then
+            for role, hex in o:gmatch('"([%w_]+)"%s*:%s*"(#%x+)"') do
+                if ROLE_SET[role] then
+                    local r, g, b = E.hex_to_rgb(hex)
+                    fact["pal_" .. role .. "_r"] = r
+                    fact["pal_" .. role .. "_g"] = g
+                    fact["pal_" .. role .. "_b"] = b
+                    found = true
+                end
             end
         end
         done(found)
     end)
 end
+
+local function seed_palette(done) read_shell_palette(true, done) end
 
 -- The shell's `look` fact for add-ons: 0 Glass, 1 Retro, 2 UwU, 3 Cyber, 4 Milkbox/Paper, 5 Proxy,
 -- 7 Doodle (the panel's pencil wobbles while look < 4.5). The shell sends it on theme changes; a scene
@@ -141,6 +162,8 @@ local function build_palette()
         local b = fact["pal_" .. role .. "_b"]
         if r and g and b then raw[role] = E.rgb_to_hex(r, g, b) end
     end
+    for k, v in pairs(WIDE) do raw[k] = v end          -- what the palette named besides the eleven, as it comes
+    if TERMINAL then raw.terminal = TERMINAL end       -- and its terminal's colours
     if raw.tint and raw.ink then
         raw.wink = E.luminance(raw.tint) > 0.45 * 255 and "#f7f4fb" or raw.ink
     end
@@ -385,6 +408,15 @@ local function write_item(item)
                     return
                 end
                 if wrote and i == last and item.reload == "ghostty" then reload_ghostty(done); return end
+                --  The prompt is re-read on every redraw, but an idle shell never redraws: nudge the
+                --  shells with a window-size signal so the prompt repaints and picks up the new
+                --  colours on the spot. Only after a write, and only with `oh-my-posh enable reload`.
+                if wrote and i == last and item.id == "oh_my_posh_theme" then
+                    run("pkill", { "-WINCH", "-x", "zsh" }, function()
+                        run("pkill", { "-WINCH", "-x", "bash" }, function() done() end)
+                    end)
+                    return
+                end
                 done()
             end)
         end)
@@ -534,8 +566,13 @@ local function apply()
                     if reload_pywalfox then
                         -- Pywalfox's own light/dark switch, so Firefox follows this mode
                         -- instead of the hour. Its pywal file stays dark-shaped either way.
+                        --  Then `update`, which is what carries the colours: the switch alone only
+                        --  tells Firefox which side of the theme to use, so without it Firefox keeps
+                        --  the palette it last read and a colour change never reaches it.
                         enqueue(function(step)
-                            run("pywalfox", { reload_pywalfox }, function() step() end)
+                            run("pywalfox", { reload_pywalfox }, function()
+                                run("pywalfox", { "update" }, function() step() end)
+                            end)
                         end)
                     end
                     next()
@@ -549,7 +586,13 @@ local function schedule()
     touch()
     generation = generation + 1
     local mine = generation
-    after(250, function() if mine == generation then apply() end end)
+    -- The facts only carry the eleven roles; the wider set and the terminal's colours come from the file,
+    -- re-read here so a palette change reaches them too.
+    after(250, function()
+        if mine == generation then
+            read_shell_palette(false, function() if mine == generation then apply() end end)
+        end
+    end)
 end
 
 -- ── the panel ──────────────────────────────────────────────────────────────

@@ -59,15 +59,15 @@ split-divider-color = {{colors.outline_variant.default.hex}}
     ["strata/pleamar"] = [==[
 # pleamar-theme-engine
 name = "Pleamar"
-background = "{{colors.background.default.hex}}"
-surface = "{{colors.surface.default.hex}}"
-text = "{{colors.on_surface.default.hex}}"
-accent = "{{colors.primary.default.hex}}"
-danger = "{{colors.error.default.hex}}"
-muted = "{{colors.surface_container.default.hex}}"
-highlight = "{{colors.surface_container_highest.default.hex}}"
-border = "{{colors.outline_variant.default.hex}}"
-dim_text = "{{colors.on_surface_variant.default.hex}}"
+background = "{{colors.tint.default.hex}}"
+surface = "{{colors.tint.default.hex}}"
+text = "{{colors.ink.default.hex}}"
+accent = "{{colors.mint.default.hex}}"
+danger = "{{colors.alert.default.hex}}"
+muted = "{{colors.panel.default.hex}}"
+highlight = "{{colors.off.default.hex}}"
+border = "{{colors.off.default.hex}}"
+dim_text = "{{colors.faint.default.hex}}"
 syntax_keyword = "{{colors.terminal_normal_magenta.default.hex}}"
 syntax_string = "{{colors.terminal_normal_green.default.hex}}"
 syntax_constant = "{{colors.terminal_normal_yellow.default.hex}}"
@@ -596,6 +596,113 @@ inactive_colors={{colors.on_background.default.hex}}, {{colors.surface.default.h
   "lightMagenta": "{{colors.terminal_bright_magenta.default.hex}}",
   "lightCyan": "{{colors.terminal_bright_cyan.default.hex}}",
   "lightWhite": "{{colors.terminal_bright_white.default.hex}}"
+}
+]==],
+    ["oh-my-posh/pleamar-theme"] = [==[
+{
+  "$schema": "https://raw.githubusercontent.com/JanDeDobbeleer/oh-my-posh/main/themes/schema.json",
+  "__engine": "pleamar-theme-engine",
+  "palette": {
+    "color0": "{{colors.background.default.hex}}",
+    "color1": "{{colors.error.default.hex}}",
+    "color2": "{{colors.primary.default.hex}}",
+    "color3": "{{colors.on_surface.default.hex}}",
+    "color4": "{{colors.primary.default.hex}}",
+    "color5": "{{colors.error.default.hex}}",
+    "color6": "{{colors.secondary.default.hex}}"
+  },
+  "blocks": [
+    {
+      "alignment": "left",
+      "segments": [
+        {
+          "foreground": "p:color4",
+          "style": "plain",
+          "template": " ",
+          "type": "text"
+        },
+        {
+          "background": "p:color0",
+          "foreground": "p:color1",
+          "powerline_symbol": "",
+          "style": "powerline",
+          "template": " {{ .UserName }}",
+          "type": "session"
+        },
+        {
+          "background": "p:color0",
+          "foreground": "p:color1",
+          "powerline_symbol": "",
+          "style": "powerline",
+          "template": "- root ",
+          "type": "root"
+        },
+        {
+          "background": "p:color0",
+          "foreground": "p:color3",
+          "powerline_symbol": "",
+          "options": {
+            "time_format": "2006-01-02 15:04:05"
+          },
+          "style": "powerline",
+          "template": "{{ .CurrentDate | date .Format }} ",
+          "type": "time"
+        },
+        {
+          "background": "p:color0",
+          "foreground": "p:color2",
+          "powerline_symbol": "",
+          "options": {
+            "folder_separator_icon": "/",
+            "style": "full"
+          },
+          "style": "powerline",
+          "template": " {{ .Path }} ",
+          "type": "path"
+        },
+        {
+          "background": "p:color0",
+          "foreground": "p:color4",
+          "powerline_symbol": "",
+          "options": {
+            "fetch_upstream_icon": true
+          },
+          "style": "powerline",
+          "template": "{{ .UpstreamIcon }}{{ .HEAD }}{{ if gt .StashCount 0 }}  {{ .StashCount }}{{ end }} ",
+          "type": "git"
+        },
+        {
+          "background": "p:color2",
+          "background_templates": [
+            "{{ if gt .Code 0 }}p:color1{{ end }}"
+          ],
+          "foreground": "p:color0",
+          "powerline_symbol": "",
+          "options": {
+            "always_enabled": true
+          },
+          "style": "powerline",
+          "template": "  ",
+          "type": "status"
+        }
+      ],
+      "type": "prompt"
+    },
+    {
+      "alignment": "left",
+      "newline": true,
+      "segments": [
+        {
+          "foreground": "p:color1",
+          "style": "plain",
+          "template": "➜ ",
+          "type": "text"
+        }
+      ],
+      "type": "prompt"
+    }
+  ],
+  "version": 4
 }
 ]==],
     ["fastfetch/pleamar"] = [==[

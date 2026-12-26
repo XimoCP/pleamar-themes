@@ -106,7 +106,10 @@ scene PleamarThemes {
     fact slot_h = 0
     let mon_here = if(screen.index == 0, if(mon_c0, 1, 0), if(screen.index == 1, if(mon_c1, 1, 0), if(screen.index == 2, if(mon_c2, 1, 0), if(mon_c3, 1, 0))))
     let onmon = if(mon_known, mon_here > 0.5, slot_sw == 0 or screen.width == slot_sw)
-    let here = if(slot_open and onmon, 1, 0)
+    //  A first push can carry a real size with centre 0,0 (the shell's rules have not computed it yet):
+    //  drawing from it puts the content half a panel up and to the left. Wait for a real centre.
+    let placed = slot_w > 0 and slot_h > 0 and slot_x > 0 and slot_y > 0
+    let here = if(slot_open and onmon and placed, 1, 0)
     let shown = if(onmon and (slot_open or en1 > 0.004 or tail > 0.004), 1, 0)
 
     //  One switch per app: the logic (addon.luau) keeps the choices in the data
@@ -156,9 +159,9 @@ scene PleamarThemes {
     //  are ONE property for all of them, and the copy that is not the panel's can see `here` go down a frame after the
     //  panel's sees it go up (the monitor is matched by the logic, a thread later) and cancel the entrance it had just
     //  started. `slot_open` is one fact, shared, and changes once per open and once per close, so nothing can undo it.
-    on change slot_open while slot_open { wk: 1; en1: 1 after 200ms; en2: 1 after 200ms; en3: 1 after 200ms }
+    on change slot_open while slot_open and placed { wk: 1; en1: 1 after 200ms; en2: 1 after 200ms; en3: 1 after 200ms }
     on change slot_open while not slot_open { wk: 0 ~68ms; en1: 0 ~68ms; en2: 0 ~68ms; en3: 0 ~68ms; en1: 0 ~68ms after 205ms; en2: 0 ~68ms after 205ms; en3: 0 ~68ms after 205ms }
-    every 250ms while slot_open and en1 < 0.002 { en1: 1 after 200ms; en2: 1 after 200ms; en3: 1 after 200ms }
+    every 250ms while slot_open and placed and en1 < 0.002 { en1: 1 after 200ms; en2: 1 after 200ms; en3: 1 after 200ms }
     every 250ms while not slot_open and en1 > 0.004 { wk: 0 ~68ms; en1: 0 ~68ms; en2: 0 ~68ms; en3: 0 ~68ms }
     prop tail = 0 ~340ms
     on change slot_open while slot_open { tail: 1 ~0ms }
