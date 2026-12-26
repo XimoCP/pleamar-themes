@@ -182,7 +182,7 @@ scene PleamarThemes {
     let left = slx - slot_w / 2
     let top = sly - slot_h / 2
     let colw = (slot_w - 10 * u) / 2
-    let rh = clamp((slot_h - 72 * u) / 10, 26 * u, 48 * u)
+    let rh = clamp((slot_h - 72 * u) / 11, 26 * u, 48 * u)
     let rx = left + colw + 10 * u
 
     group {
