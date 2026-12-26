@@ -311,7 +311,8 @@ scene PleamarThemes {
             PSwitch(sx: left + colw - 28 * u, sy: y10 + rh / 2, on: app_spicetify, av: shown, s: 6, f: h21 * fr)
             text "Spotify" { at: left + 14 * u, y10 + rh / 2; anchor: left center; size: 13 * u; weight: 600; width: colw - 58 * u; lines: 1; color: mix(p_faint, p_ink, app_spicetify); opacity: shown; family: "Space Grotesk" }
             zone box r21 { from: left, y10; size: colw, rh; corner: 9 * u; cursor: pointer; label: "Spotify"; active: here > 0.5 and y10 < top + slot_h - 4 * u }
-            on press r21 { if avail_spicetify > 0.5 { app_spicetify = 1 - app_spicetify } }
+            let tog_spicetify = if(avail_spicetify > 0.5, 1 - app_spicetify, app_spicetify)
+            on press r21 { app_spicetify = tog_spicetify }
 
 
             //  ── right column ──
@@ -337,7 +338,8 @@ scene PleamarThemes {
             PSwitch(sx: rx + colw - 28 * u, sy: y2 + rh / 2, on: app_zen, av: shown, s: 6, f: h9 * fr)
             text "Zen" { at: rx + 14 * u, y2 + rh / 2; anchor: left center; size: 13 * u; weight: 600; width: colw - 58 * u; lines: 1; color: mix(p_faint, p_ink, app_zen); opacity: shown; family: "Space Grotesk" }
             zone box r9 { from: rx, y2; size: colw, rh; corner: 9 * u; cursor: pointer; label: "Zen"; active: here > 0.5 and y2 < top + slot_h - 4 * u }
-            on press r9 { if avail_zen > 0.5 { app_zen = 1 - app_zen } }
+            let tog_zen = if(avail_zen > 0.5, 1 - app_zen, app_zen)
+            on press r9 { app_zen = tog_zen }
 
             let h10 = if(app_gimp > 0.5 or r10.hover > 0.5, 1, 0)
             box { from: rx, y3 + 4 * u; size: colw, rh - 8 * u; corner: 9 * u; color: mint; opacity: 6% * r10.hover * shown }
@@ -345,7 +347,8 @@ scene PleamarThemes {
             PSwitch(sx: rx + colw - 28 * u, sy: y3 + rh / 2, on: app_gimp, av: shown, s: 6, f: h10 * fr)
             text "GIMP" { at: rx + 14 * u, y3 + rh / 2; anchor: left center; size: 13 * u; weight: 600; width: colw - 58 * u; lines: 1; color: mix(p_faint, p_ink, app_gimp); opacity: shown; family: "Space Grotesk" }
             zone box r10 { from: rx, y3; size: colw, rh; corner: 9 * u; cursor: pointer; label: "GIMP"; active: here > 0.5 and y3 < top + slot_h - 4 * u }
-            on press r10 { if avail_gimp > 0.5 { app_gimp = 1 - app_gimp } }
+            let tog_gimp = if(avail_gimp > 0.5, 1 - app_gimp, app_gimp)
+            on press r10 { app_gimp = tog_gimp }
 
             let h11 = if(app_steam > 0.5 or r11.hover > 0.5, 1, 0)
             box { from: rx, y4 + 4 * u; size: colw, rh - 8 * u; corner: 9 * u; color: mint; opacity: 6% * r11.hover * shown }
@@ -353,7 +356,8 @@ scene PleamarThemes {
             PSwitch(sx: rx + colw - 28 * u, sy: y4 + rh / 2, on: app_steam, av: shown, s: 6, f: h11 * fr)
             text "Steam" { at: rx + 14 * u, y4 + rh / 2; anchor: left center; size: 13 * u; weight: 600; width: colw - 58 * u; lines: 1; color: mix(p_faint, p_ink, app_steam); opacity: shown; family: "Space Grotesk" }
             zone box r11 { from: rx, y4; size: colw, rh; corner: 9 * u; cursor: pointer; label: "Steam"; active: here > 0.5 and y4 < top + slot_h - 4 * u }
-            on press r11 { if avail_steam > 0.5 { app_steam = 1 - app_steam } }
+            let tog_steam = if(avail_steam > 0.5, 1 - app_steam, app_steam)
+            on press r11 { app_steam = tog_steam }
 
             let h12 = if(app_pywalfox > 0.5 or r12.hover > 0.5, 1, 0)
             box { from: rx, y5 + 4 * u; size: colw, rh - 8 * u; corner: 9 * u; color: mint; opacity: 6% * r12.hover * shown }
@@ -377,7 +381,8 @@ scene PleamarThemes {
             PSwitch(sx: rx + colw - 28 * u, sy: y7 + rh / 2, on: app_discord, av: shown, s: 6, f: h15 * fr)
             text "Discord" { at: rx + 14 * u, y7 + rh / 2; anchor: left center; size: 13 * u; weight: 600; width: colw - 58 * u; lines: 1; color: mix(p_faint, p_ink, app_discord); opacity: shown; family: "Space Grotesk" }
             zone box r15 { from: rx, y7; size: colw, rh; corner: 9 * u; cursor: pointer; label: "Discord"; active: here > 0.5 and y7 < top + slot_h - 4 * u }
-            on press r15 { if avail_discord > 0.5 { app_discord = 1 - app_discord } }
+            let tog_discord = if(avail_discord > 0.5, 1 - app_discord, app_discord)
+            on press r15 { app_discord = tog_discord }
 
             let h18 = if(app_obsidian > 0.5 or r18.hover > 0.5, 1, 0)
             box { from: rx, y8 + 4 * u; size: colw, rh - 8 * u; corner: 9 * u; color: mint; opacity: 6% * r18.hover * shown }
@@ -385,7 +390,8 @@ scene PleamarThemes {
             PSwitch(sx: rx + colw - 28 * u, sy: y8 + rh / 2, on: app_obsidian, av: shown, s: 6, f: h18 * fr)
             text "Obsidian" { at: rx + 14 * u, y8 + rh / 2; anchor: left center; size: 13 * u; weight: 600; width: colw - 58 * u; lines: 1; color: mix(p_faint, p_ink, app_obsidian); opacity: shown; family: "Space Grotesk" }
             zone box r18 { from: rx, y8; size: colw, rh; corner: 9 * u; cursor: pointer; label: "Obsidian"; active: here > 0.5 and y8 < top + slot_h - 4 * u }
-            on press r18 { if avail_obsidian > 0.5 { app_obsidian = 1 - app_obsidian } }
+            let tog_obsidian = if(avail_obsidian > 0.5, 1 - app_obsidian, app_obsidian)
+            on press r18 { app_obsidian = tog_obsidian }
 
 
             let h19 = if(frame_bg > 0.5 or r19.hover > 0.5, 1, 0)
@@ -402,7 +408,8 @@ scene PleamarThemes {
             PSwitch(sx: rx + colw - 28 * u, sy: y10 + rh / 2, on: app_telegram, av: shown, s: 6, f: h20 * fr)
             text "Telegram" { at: rx + 14 * u, y10 + rh / 2; anchor: left center; size: 13 * u; weight: 600; width: colw - 58 * u; lines: 1; color: mix(p_faint, p_ink, app_telegram); opacity: shown; family: "Space Grotesk" }
             zone box r20 { from: rx, y10; size: colw, rh; corner: 9 * u; cursor: pointer; label: "Telegram"; active: here > 0.5 and y10 < top + slot_h - 4 * u }
-            on press r20 { if avail_telegram > 0.5 { app_telegram = 1 - app_telegram } }
+            let tog_telegram = if(avail_telegram > 0.5, 1 - app_telegram, app_telegram)
+            on press r20 { app_telegram = tog_telegram }
 
         }
 
