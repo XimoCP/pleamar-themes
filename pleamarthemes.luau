@@ -393,6 +393,16 @@ local function detect(done)
                                     if f[mod[1]] then discord = true end
                                 end
                                 fact.avail_discord = discord and 1 or 0
+                                --  An app that was on but is gone now turns off
+                                --  instead of showing an on switch that writes
+                                --  nothing.
+                                for _, id in ipairs({ "gimp", "steam", "zen", "discord", "obsidian", "telegram", "spicetify" }) do
+                                    if fact["avail_" .. id] == 0 and settings[id] then
+                                        settings[id] = false
+                                        fact["app_" .. id] = 0
+                                        save_settings()
+                                    end
+                                end
                                 done(f)
                             end)
                         end)
