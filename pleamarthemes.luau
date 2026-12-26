@@ -377,7 +377,24 @@ local function detect(done)
                         found.telegram = telegram
                         find_spicetify(function(spicetify)
                             found.spicetify = spicetify
-                            find_obsidian(found, done)
+                            find_obsidian(found, function(f)
+                                --  Availability for the panel: an app with a probe
+                                --  shows greyed out (and refuses the press) until
+                                --  its probe succeeds. Apps without a probe are
+                                --  always available: they write their own files.
+                                fact.avail_gimp = f.gimp_version ~= nil and 1 or 0
+                                fact.avail_steam = f.steam_skin ~= nil and 1 or 0
+                                fact.avail_zen = f.zen_profile ~= nil and 1 or 0
+                                fact.avail_obsidian = f.obsidian_vaults ~= nil and 1 or 0
+                                fact.avail_telegram = f.telegram ~= nil and 1 or 0
+                                fact.avail_spicetify = f.spicetify ~= nil and 1 or 0
+                                local discord = false
+                                for _, mod in ipairs(DISCORD) do
+                                    if f[mod[1]] then discord = true end
+                                end
+                                fact.avail_discord = discord and 1 or 0
+                                done(f)
+                            end)
                         end)
                     end)
                 end)
@@ -728,17 +745,32 @@ for _, app in ipairs(apps) do
         local on = value == true or value == 1
         if settings[app.id] == on then return end
         if on then
-            probe_present(app.id, function(present)
-                if not present then
-                    --  Not installed: the switch stays off and nothing is saved.
-                    fact["app_" .. app.id] = 0
-                    text.notice = app.label .. " is not installed; switch stays off."
-                    return
-                end
+            --  Apps with a probe stay off when the app is not installed,
+            --  instead of saving a switch that writes nothing. probe_present
+            --  covers Telegram and Spicetify; the rest use the avail facts
+            --  set by the last detect run.
+            local function enable()
                 settings[app.id] = true
                 save_settings()
                 schedule()
-            end)
+            end
+            if app.id == "telegram" or app.id == "spicetify" then
+                probe_present(app.id, function(present)
+                    if not present then
+                        fact["app_" .. app.id] = 0
+                        text.notice = app.label .. " is not installed; switch stays off."
+                        return
+                    end
+                    enable()
+                end)
+                return
+            end
+            if fact["avail_" .. app.id] == 0 then
+                fact["app_" .. app.id] = 0
+                text.notice = app.label .. " is not installed; switch stays off."
+                return
+            end
+            enable()
             return
         end
         settings[app.id] = false

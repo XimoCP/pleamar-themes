@@ -135,6 +135,13 @@ scene PleamarThemes {
     fact app_obsidian = 0
     fact app_telegram = 0
     fact app_spicetify = 0
+    fact avail_gimp = 1
+    fact avail_steam = 1
+    fact avail_zen = 1
+    fact avail_discord = 1
+    fact avail_obsidian = 1
+    fact avail_telegram = 1
+    fact avail_spicetify = 1
     fact frame_bg = 0                                     // "Frame fill" (logic keeps it in settings.json): Umbriel's frame fill = the window background
     fact mode_k = 0
     fact wk_on = false                                    // the walk is on: the surface asks for the keyboard only then
@@ -300,11 +307,11 @@ scene PleamarThemes {
 
             let h21 = if(app_spicetify > 0.5 or r21.hover > 0.5, 1, 0)
             box { from: left, y10 + 4 * u; size: colw, rh - 8 * u; corner: 9 * u; color: mint; opacity: 6% * r21.hover * shown }
-            PRound(x: left + 2.4 * u, y: y10 + 4 * u, w: colw - 4.8 * u, h: rh - 8 * u, r: 6.6 * u, s: 32, wd: 1.5 * u, c: mix(p_faint, mint, app_spicetify), a: (0.45 + 0.4 * app_spicetify) * shown, f: h21 * fr)
+            PRound(x: left + 2.4 * u, y: y10 + 4 * u, w: colw - 4.8 * u, h: rh - 8 * u, r: 6.6 * u, s: 32, wd: 1.5 * u, c: mix(p_faint, mint, app_spicetify * avail_spicetify), a: (0.45 + 0.4 * app_spicetify) * shown, f: h21 * fr)
             PSwitch(sx: left + colw - 28 * u, sy: y10 + rh / 2, on: app_spicetify, av: shown, s: 6, f: h21 * fr)
             text "Spotify" { at: left + 14 * u, y10 + rh / 2; anchor: left center; size: 13 * u; weight: 600; width: colw - 58 * u; lines: 1; color: mix(p_faint, p_ink, app_spicetify); opacity: shown; family: "Space Grotesk" }
             zone box r21 { from: left, y10; size: colw, rh; corner: 9 * u; cursor: pointer; label: "Spotify"; active: here > 0.5 and y10 < top + slot_h - 4 * u }
-            on press r21 { app_spicetify = 1 - app_spicetify }
+            on press r21 { if avail_spicetify > 0.5 { app_spicetify = 1 - app_spicetify } }
 
 
             //  ── right column ──
@@ -326,27 +333,27 @@ scene PleamarThemes {
 
             let h9 = if(app_zen > 0.5 or r9.hover > 0.5, 1, 0)
             box { from: rx, y2 + 4 * u; size: colw, rh - 8 * u; corner: 9 * u; color: mint; opacity: 6% * r9.hover * shown }
-            PRound(x: rx + 2.4 * u, y: y2 + 4 * u, w: colw - 4.8 * u, h: rh - 8 * u, r: 6.6 * u, s: 21, wd: 1.5 * u, c: mix(p_faint, mint, app_zen), a: (0.45 + 0.4 * app_zen) * shown, f: h9 * fr)
+            PRound(x: rx + 2.4 * u, y: y2 + 4 * u, w: colw - 4.8 * u, h: rh - 8 * u, r: 6.6 * u, s: 21, wd: 1.5 * u, c: mix(p_faint, mint, app_zen * avail_zen), a: (0.45 + 0.4 * app_zen) * shown, f: h9 * fr)
             PSwitch(sx: rx + colw - 28 * u, sy: y2 + rh / 2, on: app_zen, av: shown, s: 6, f: h9 * fr)
             text "Zen" { at: rx + 14 * u, y2 + rh / 2; anchor: left center; size: 13 * u; weight: 600; width: colw - 58 * u; lines: 1; color: mix(p_faint, p_ink, app_zen); opacity: shown; family: "Space Grotesk" }
             zone box r9 { from: rx, y2; size: colw, rh; corner: 9 * u; cursor: pointer; label: "Zen"; active: here > 0.5 and y2 < top + slot_h - 4 * u }
-            on press r9 { app_zen = 1 - app_zen }
+            on press r9 { if avail_zen > 0.5 { app_zen = 1 - app_zen } }
 
             let h10 = if(app_gimp > 0.5 or r10.hover > 0.5, 1, 0)
             box { from: rx, y3 + 4 * u; size: colw, rh - 8 * u; corner: 9 * u; color: mint; opacity: 6% * r10.hover * shown }
-            PRound(x: rx + 2.4 * u, y: y3 + 4 * u, w: colw - 4.8 * u, h: rh - 8 * u, r: 6.6 * u, s: 22, wd: 1.5 * u, c: mix(p_faint, mint, app_gimp), a: (0.45 + 0.4 * app_gimp) * shown, f: h10 * fr)
+            PRound(x: rx + 2.4 * u, y: y3 + 4 * u, w: colw - 4.8 * u, h: rh - 8 * u, r: 6.6 * u, s: 22, wd: 1.5 * u, c: mix(p_faint, mint, app_gimp * avail_gimp), a: (0.45 + 0.4 * app_gimp) * shown, f: h10 * fr)
             PSwitch(sx: rx + colw - 28 * u, sy: y3 + rh / 2, on: app_gimp, av: shown, s: 6, f: h10 * fr)
             text "GIMP" { at: rx + 14 * u, y3 + rh / 2; anchor: left center; size: 13 * u; weight: 600; width: colw - 58 * u; lines: 1; color: mix(p_faint, p_ink, app_gimp); opacity: shown; family: "Space Grotesk" }
             zone box r10 { from: rx, y3; size: colw, rh; corner: 9 * u; cursor: pointer; label: "GIMP"; active: here > 0.5 and y3 < top + slot_h - 4 * u }
-            on press r10 { app_gimp = 1 - app_gimp }
+            on press r10 { if avail_gimp > 0.5 { app_gimp = 1 - app_gimp } }
 
             let h11 = if(app_steam > 0.5 or r11.hover > 0.5, 1, 0)
             box { from: rx, y4 + 4 * u; size: colw, rh - 8 * u; corner: 9 * u; color: mint; opacity: 6% * r11.hover * shown }
-            PRound(x: rx + 2.4 * u, y: y4 + 4 * u, w: colw - 4.8 * u, h: rh - 8 * u, r: 6.6 * u, s: 23, wd: 1.5 * u, c: mix(p_faint, mint, app_steam), a: (0.45 + 0.4 * app_steam) * shown, f: h11 * fr)
+            PRound(x: rx + 2.4 * u, y: y4 + 4 * u, w: colw - 4.8 * u, h: rh - 8 * u, r: 6.6 * u, s: 23, wd: 1.5 * u, c: mix(p_faint, mint, app_steam * avail_steam), a: (0.45 + 0.4 * app_steam) * shown, f: h11 * fr)
             PSwitch(sx: rx + colw - 28 * u, sy: y4 + rh / 2, on: app_steam, av: shown, s: 6, f: h11 * fr)
             text "Steam" { at: rx + 14 * u, y4 + rh / 2; anchor: left center; size: 13 * u; weight: 600; width: colw - 58 * u; lines: 1; color: mix(p_faint, p_ink, app_steam); opacity: shown; family: "Space Grotesk" }
             zone box r11 { from: rx, y4; size: colw, rh; corner: 9 * u; cursor: pointer; label: "Steam"; active: here > 0.5 and y4 < top + slot_h - 4 * u }
-            on press r11 { app_steam = 1 - app_steam }
+            on press r11 { if avail_steam > 0.5 { app_steam = 1 - app_steam } }
 
             let h12 = if(app_pywalfox > 0.5 or r12.hover > 0.5, 1, 0)
             box { from: rx, y5 + 4 * u; size: colw, rh - 8 * u; corner: 9 * u; color: mint; opacity: 6% * r12.hover * shown }
@@ -366,19 +373,19 @@ scene PleamarThemes {
 
             let h15 = if(app_discord > 0.5 or r15.hover > 0.5, 1, 0)
             box { from: rx, y7 + 4 * u; size: colw, rh - 8 * u; corner: 9 * u; color: mint; opacity: 6% * r15.hover * shown }
-            PRound(x: rx + 2.4 * u, y: y7 + 4 * u, w: colw - 4.8 * u, h: rh - 8 * u, r: 6.6 * u, s: 26, wd: 1.5 * u, c: mix(p_faint, mint, app_discord), a: (0.45 + 0.4 * app_discord) * shown, f: h15 * fr)
+            PRound(x: rx + 2.4 * u, y: y7 + 4 * u, w: colw - 4.8 * u, h: rh - 8 * u, r: 6.6 * u, s: 26, wd: 1.5 * u, c: mix(p_faint, mint, app_discord * avail_discord), a: (0.45 + 0.4 * app_discord) * shown, f: h15 * fr)
             PSwitch(sx: rx + colw - 28 * u, sy: y7 + rh / 2, on: app_discord, av: shown, s: 6, f: h15 * fr)
             text "Discord" { at: rx + 14 * u, y7 + rh / 2; anchor: left center; size: 13 * u; weight: 600; width: colw - 58 * u; lines: 1; color: mix(p_faint, p_ink, app_discord); opacity: shown; family: "Space Grotesk" }
             zone box r15 { from: rx, y7; size: colw, rh; corner: 9 * u; cursor: pointer; label: "Discord"; active: here > 0.5 and y7 < top + slot_h - 4 * u }
-            on press r15 { app_discord = 1 - app_discord }
+            on press r15 { if avail_discord > 0.5 { app_discord = 1 - app_discord } }
 
             let h18 = if(app_obsidian > 0.5 or r18.hover > 0.5, 1, 0)
             box { from: rx, y8 + 4 * u; size: colw, rh - 8 * u; corner: 9 * u; color: mint; opacity: 6% * r18.hover * shown }
-            PRound(x: rx + 2.4 * u, y: y8 + 4 * u, w: colw - 4.8 * u, h: rh - 8 * u, r: 6.6 * u, s: 29, wd: 1.5 * u, c: mix(p_faint, mint, app_obsidian), a: (0.45 + 0.4 * app_obsidian) * shown, f: h18 * fr)
+            PRound(x: rx + 2.4 * u, y: y8 + 4 * u, w: colw - 4.8 * u, h: rh - 8 * u, r: 6.6 * u, s: 29, wd: 1.5 * u, c: mix(p_faint, mint, app_obsidian * avail_obsidian), a: (0.45 + 0.4 * app_obsidian) * shown, f: h18 * fr)
             PSwitch(sx: rx + colw - 28 * u, sy: y8 + rh / 2, on: app_obsidian, av: shown, s: 6, f: h18 * fr)
             text "Obsidian" { at: rx + 14 * u, y8 + rh / 2; anchor: left center; size: 13 * u; weight: 600; width: colw - 58 * u; lines: 1; color: mix(p_faint, p_ink, app_obsidian); opacity: shown; family: "Space Grotesk" }
             zone box r18 { from: rx, y8; size: colw, rh; corner: 9 * u; cursor: pointer; label: "Obsidian"; active: here > 0.5 and y8 < top + slot_h - 4 * u }
-            on press r18 { app_obsidian = 1 - app_obsidian }
+            on press r18 { if avail_obsidian > 0.5 { app_obsidian = 1 - app_obsidian } }
 
 
             let h19 = if(frame_bg > 0.5 or r19.hover > 0.5, 1, 0)
@@ -391,11 +398,11 @@ scene PleamarThemes {
 
             let h20 = if(app_telegram > 0.5 or r20.hover > 0.5, 1, 0)
             box { from: rx, y10 + 4 * u; size: colw, rh - 8 * u; corner: 9 * u; color: mint; opacity: 6% * r20.hover * shown }
-            PRound(x: rx + 2.4 * u, y: y10 + 4 * u, w: colw - 4.8 * u, h: rh - 8 * u, r: 6.6 * u, s: 31, wd: 1.5 * u, c: mix(p_faint, mint, app_telegram), a: (0.45 + 0.4 * app_telegram) * shown, f: h20 * fr)
+            PRound(x: rx + 2.4 * u, y: y10 + 4 * u, w: colw - 4.8 * u, h: rh - 8 * u, r: 6.6 * u, s: 31, wd: 1.5 * u, c: mix(p_faint, mint, app_telegram * avail_telegram), a: (0.45 + 0.4 * app_telegram) * shown, f: h20 * fr)
             PSwitch(sx: rx + colw - 28 * u, sy: y10 + rh / 2, on: app_telegram, av: shown, s: 6, f: h20 * fr)
             text "Telegram" { at: rx + 14 * u, y10 + rh / 2; anchor: left center; size: 13 * u; weight: 600; width: colw - 58 * u; lines: 1; color: mix(p_faint, p_ink, app_telegram); opacity: shown; family: "Space Grotesk" }
             zone box r20 { from: rx, y10; size: colw, rh; corner: 9 * u; cursor: pointer; label: "Telegram"; active: here > 0.5 and y10 < top + slot_h - 4 * u }
-            on press r20 { app_telegram = 1 - app_telegram }
+            on press r20 { if avail_telegram > 0.5 { app_telegram = 1 - app_telegram } }
 
         }
 
