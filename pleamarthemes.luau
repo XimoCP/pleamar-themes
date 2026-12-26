@@ -408,13 +408,12 @@ local function write_item(item)
                     return
                 end
                 if wrote and i == last and item.reload == "ghostty" then reload_ghostty(done); return end
-                --  The prompt is re-read on every redraw, but an idle shell never redraws: nudge the
-                --  shells with a window-size signal so the prompt repaints and picks up the new
-                --  colours on the spot. Only after a write, and only with `oh-my-posh enable reload`.
+                --  The prompt is re-read on every redraw, but an idle shell never redraws:
+                --  nudge shells that sourced prompt/pleamar-prompt.zsh through their FIFO
+                --  watch (`zle -F`), so the prompt repaints and picks up the new colours
+                --  on the spot. Only after a write, and only with `oh-my-posh enable reload`.
                 if wrote and i == last and item.id == "oh_my_posh_theme" then
-                    run("pkill", { "-WINCH", "-x", "zsh" }, function()
-                        run("pkill", { "-WINCH", "-x", "bash" }, function() done() end)
-                    end)
+                    run("bin/pleamar-prompt-nudge", {}, function() done() end)
                     return
                 end
                 done()
