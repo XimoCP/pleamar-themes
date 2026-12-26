@@ -598,6 +598,113 @@ inactive_colors={{colors.on_background.default.hex}}, {{colors.surface.default.h
   "lightWhite": "{{colors.terminal_bright_white.default.hex}}"
 }
 ]==],
+    ["oh-my-posh/pleamar-theme"] = [==[
+{
+  "$schema": "https://raw.githubusercontent.com/JanDeDobbeleer/oh-my-posh/main/themes/schema.json",
+  "__engine": "pleamar-theme-engine",
+  "palette": {
+    "color0": "{{colors.terminal_normal_black.default.hex}}",
+    "color1": "{{colors.terminal_normal_red.default.hex}}",
+    "color2": "{{colors.terminal_normal_green.default.hex}}",
+    "color3": "{{colors.terminal_normal_yellow.default.hex}}",
+    "color4": "{{colors.terminal_normal_blue.default.hex}}",
+    "color5": "{{colors.terminal_normal_magenta.default.hex}}",
+    "color6": "{{colors.terminal_normal_cyan.default.hex}}"
+  },
+  "blocks": [
+    {
+      "alignment": "left",
+      "segments": [
+        {
+          "foreground": "p:color4",
+          "style": "plain",
+          "template": " ",
+          "type": "text"
+        },
+        {
+          "background": "p:color0",
+          "foreground": "p:color1",
+          "powerline_symbol": "",
+          "style": "powerline",
+          "template": " {{ .UserName }}",
+          "type": "session"
+        },
+        {
+          "background": "p:color0",
+          "foreground": "p:color1",
+          "powerline_symbol": "",
+          "style": "powerline",
+          "template": "- root ",
+          "type": "root"
+        },
+        {
+          "background": "p:color0",
+          "foreground": "p:color3",
+          "powerline_symbol": "",
+          "options": {
+            "time_format": "2006-01-02 15:04:05"
+          },
+          "style": "powerline",
+          "template": "{{ .CurrentDate | date .Format }} ",
+          "type": "time"
+        },
+        {
+          "background": "p:color0",
+          "foreground": "p:color2",
+          "powerline_symbol": "",
+          "options": {
+            "folder_separator_icon": "/",
+            "style": "full"
+          },
+          "style": "powerline",
+          "template": " {{ .Path }} ",
+          "type": "path"
+        },
+        {
+          "background": "p:color0",
+          "foreground": "p:color4",
+          "powerline_symbol": "",
+          "options": {
+            "fetch_upstream_icon": true
+          },
+          "style": "powerline",
+          "template": "{{ .UpstreamIcon }}{{ .HEAD }}{{ if gt .StashCount 0 }}  {{ .StashCount }}{{ end }} ",
+          "type": "git"
+        },
+        {
+          "background": "p:color2",
+          "background_templates": [
+            "{{ if gt .Code 0 }}p:color1{{ end }}"
+          ],
+          "foreground": "p:color0",
+          "powerline_symbol": "",
+          "options": {
+            "always_enabled": true
+          },
+          "style": "powerline",
+          "template": "  ",
+          "type": "status"
+        }
+      ],
+      "type": "prompt"
+    },
+    {
+      "alignment": "left",
+      "newline": true,
+      "segments": [
+        {
+          "foreground": "p:color1",
+          "style": "plain",
+          "template": "➜ ",
+          "type": "text"
+        }
+      ],
+      "type": "prompt"
+    }
+  ],
+  "version": 4
+}
+]==],
     ["fastfetch/pleamar"] = [==[
 // pleamar-theme-engine
 {
