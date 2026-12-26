@@ -5,7 +5,7 @@
 #     source ~/.config/pleamar/vitreus-addons/pleamar-themes/prompt/pleamar-prompt.zsh
 #
 # It watches a FIFO with `zle -F` (an event, no polling loop): the add-on
-# writes one byte to the FIFO after rewriting the theme, the handler resets
+# writes bytes to the FIFO after rewriting the theme, the handler resets
 # the prompt, and with `oh-my-posh enable reload` the prompt function re-reads
 # the new colours. Nothing happens until the add-on writes, and shells that
 # never source this file are untouched.
@@ -19,11 +19,12 @@ mkdir -p "${${_pleamar_nudge_fifo}%/*}" 2>/dev/null
 [[ -p $_pleamar_nudge_fifo ]] || mkfifo "$_pleamar_nudge_fifo" 2>/dev/null || return 0
 
 _pleamar_nudge_handler() {
-    # Drain the FIFO (not stdin) so the watch does not fire again on the
-    # byte that is still sitting there, then re-run the prompt hooks:
+    # Consume exactly one byte from the FIFO (not stdin): one byte per
+    # shell, so a second shell waiting on the same FIFO still sees its
+    # own byte and repaints too. Then re-run the prompt hooks:
     # `reset-prompt` alone only redraws the old prompt, while oh-my-posh
     # re-reads the theme file inside its precmd hook.
-    while read -u "$PLEAMAR_PROMPT_NUDGE_FD" -k 1 -t 0 _pleamar_byte 2>/dev/null; do :; done
+    read -u "$PLEAMAR_PROMPT_NUDGE_FD" -k 1 -t 0 _pleamar_byte 2>/dev/null
     if (( $+functions[_omp_precmd] )); then _omp_precmd; fi
     zle reset-prompt
 }
