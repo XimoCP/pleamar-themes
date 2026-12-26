@@ -557,8 +557,13 @@ local function apply()
                     if reload_pywalfox then
                         -- Pywalfox's own light/dark switch, so Firefox follows this mode
                         -- instead of the hour. Its pywal file stays dark-shaped either way.
+                        --  Then `update`, which is what carries the colours: the switch alone only
+                        --  tells Firefox which side of the theme to use, so without it Firefox keeps
+                        --  the palette it last read and a colour change never reaches it.
                         enqueue(function(step)
-                            run("pywalfox", { reload_pywalfox }, function() step() end)
+                            run("pywalfox", { reload_pywalfox }, function()
+                                run("pywalfox", { "update" }, function() step() end)
+                            end)
                         end)
                     end
                     next()
