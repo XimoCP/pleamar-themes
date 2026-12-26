@@ -336,6 +336,34 @@ local function reload_ghostty(done)
         "org.gtk.Actions", "Activate", "sava{sv}", "reload-config", "0", "0" }, function() done() end)
 end
 
+-- Telegram keeps its data in ~/.local/share/TelegramDesktop (native) or the
+-- Flatpak's data dir; the theme file itself is ours, so the probe only has to
+-- say the app exists. The user loads the file once; Telegram watches it.
+local function find_telegram(done)
+    local dirs = {
+        (ENV.XDG_DATA_HOME or (ENV.HOME .. "/.local/share")) .. "/TelegramDesktop",
+        ENV.HOME .. "/.var/app/org.telegram.desktop/.local/share/TelegramDesktop",
+    }
+    local i = 0
+    local function step()
+        i = i + 1
+        if not dirs[i] then done(nil); return end
+        run("ls", { dirs[i] }, function(_, code)
+            if code == 0 then done("telegram"); return end
+            step()
+        end)
+    end
+    step()
+end
+
+-- Spicetify keeps its themes under ~/.config/spicetify/Themes; the probe only
+-- has to say it is installed. `spicetify apply` re-injects the theme.
+local function find_spicetify(done)
+    run("ls", { CONFIG .. "/spicetify" }, function(_, code)
+        done(code == 0 and "spicetify" or nil)
+    end)
+end
+
 local function detect(done)
     find_gimp_version(function(version)
         find_steam_skin(function(skin)
@@ -344,7 +372,15 @@ local function detect(done)
                     gimp_version = version,
                     steam_skin = skin,
                     zen_profile = profile,
-                }, function(found) find_obsidian(found, done) end)
+                }, function(found)
+                    find_telegram(function(telegram)
+                        found.telegram = telegram
+                        find_spicetify(function(spicetify)
+                            found.spicetify = spicetify
+                            find_obsidian(found, done)
+                        end)
+                    end)
+                end)
             end)
         end)
     end)
@@ -408,6 +444,12 @@ local function write_item(item)
                     return
                 end
                 if wrote and i == last and item.reload == "ghostty" then reload_ghostty(done); return end
+                --  Spicetify re-injects the theme into Spotify; `apply` restarts
+                --  Spotify, so only after a real write, like kitty.
+                if wrote and i == last and item.reload == "spicetify" then
+                    run("spicetify", { "apply" }, function() done() end)
+                    return
+                end
                 --  The prompt is re-read on every redraw, but an idle shell never redraws:
                 --  nudge shells that sourced prompt/pleamar-prompt.zsh through their FIFO
                 --  watch (`zle -F`), so the prompt repaints and picks up the new colours

@@ -154,6 +154,8 @@ reload by themselves.
 | Steam | `…/steamui/skins/Material-Theme/css/main/colors/matugen.css` | install the Material skin | No: restart Steam |
 | GTK 3/4 | `~/.config/gtk-3.0/pleamar.css`, `gtk-4.0/pleamar.css` | `@import url("pleamar.css");` in your own `gtk.css` — only if you switch Vitreus's built-in skin off | No: reopen the app |
 | Pywalfox | `~/.cache/wal/colors.json` | install the [Pywalfox](https://github.com/Frewacom/pywalfox) extension and its native host; pick Light or Dark in its settings | Yes: the host watches the file |
+| Telegram | `~/.config/pleamar-themes/telegram.tdesktop-theme` | load the file once (Settings > Chat background > Choose from file); afterwards Telegram watches it | Yes: Telegram watches the applied theme file |
+| Spotify (Spicetify) | `~/.config/spicetify/Themes/pleamar/color.ini` | install [Spicetify](https://spicetify.app/) and set the theme to `pleamar` (`spicetify config current_theme pleamar`); the add-on runs `spicetify apply` after a write, which restarts Spotify | No: `spicetify apply` restarts Spotify |
 
 Pywalfox reads a pywal file, and those are always dark: `color0` is the
 background and `color7`/`color15` the text. The add-on keeps that shape in light

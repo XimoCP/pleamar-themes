@@ -48,7 +48,7 @@ scene PleamarThemes {
 
     permissions {
         services: "files", "files.write", "env"
-        run: "mkdir", "cp", "mv", "cat", "rm", "ls", "date", "awww", "pywalfox", "kitty", "busctl", "pleamar", "bin/pleamar-themes-watch", "bin/pleamar-prompt-nudge", "pkill"
+        run: "mkdir", "cp", "mv", "cat", "rm", "ls", "date", "awww", "pywalfox", "kitty", "busctl", "pleamar", "bin/pleamar-themes-watch", "bin/pleamar-prompt-nudge", "spicetify", "pkill"
         //  bin/pleamar-themes-watch: the small watcher that starts the scene again when it is needed; pkill: stopping this scene's keeper when it leaves on its own; bin/pleamar-prompt-nudge: bytes to the prompt FIFO so idle shells repaint.
     }
 
@@ -133,10 +133,12 @@ scene PleamarThemes {
     fact app_zed = 1
     fact app_limusic = 1
     fact app_obsidian = 0
+    fact app_telegram = 0
+    fact app_spicetify = 0
     fact frame_bg = 0                                     // "Frame fill" (logic keeps it in settings.json): Umbriel's frame fill = the window background
     fact mode_k = 0
     fact wk_on = false                                    // the walk is on: the surface asks for the keyboard only then
-    text notice = "GIMP, Steam, Pywalfox, GTK, Ghostty and Obsidian start off."
+    text notice = "GIMP, Steam, Pywalfox, GTK, Ghostty, Obsidian, Telegram and Spotify (Spicetify) start off."
     event restore_originals ->
     event close_me ->
 
@@ -212,6 +214,7 @@ scene PleamarThemes {
             let y7 = y6 + rh
             let y8 = y7 + rh
             let y9 = y8 + rh
+            let y10 = y9 + rh
 
 
             //  ── left column ──
@@ -295,6 +298,14 @@ scene PleamarThemes {
             zone box r17 { from: left, y9; size: colw, rh; corner: 9 * u; cursor: pointer; label: "Limusic"; active: here > 0.5 and y9 < top + slot_h - 4 * u }
             on press r17 { app_limusic = 1 - app_limusic }
 
+            let h21 = if(app_spicetify > 0.5 or r21.hover > 0.5, 1, 0)
+            box { from: left, y10 + 4 * u; size: colw, rh - 8 * u; corner: 9 * u; color: mint; opacity: 6% * r21.hover * shown }
+            PRound(x: left + 2.4 * u, y: y10 + 4 * u, w: colw - 4.8 * u, h: rh - 8 * u, r: 6.6 * u, s: 32, wd: 1.5 * u, c: mix(p_faint, mint, app_spicetify), a: (0.45 + 0.4 * app_spicetify) * shown, f: h21 * fr)
+            PSwitch(sx: left + colw - 28 * u, sy: y10 + rh / 2, on: app_spicetify, av: shown, s: 6, f: h21 * fr)
+            text "Spotify" { at: left + 14 * u, y10 + rh / 2; anchor: left center; size: 13 * u; weight: 600; width: colw - 58 * u; lines: 1; color: mix(p_faint, p_ink, app_spicetify); opacity: shown; family: "Space Grotesk" }
+            zone box r21 { from: left, y10; size: colw, rh; corner: 9 * u; cursor: pointer; label: "Spotify"; active: here > 0.5 and y10 < top + slot_h - 4 * u }
+            on press r21 { app_spicetify = 1 - app_spicetify }
+
 
             //  ── right column ──
             let h7 = if(app_umbriel > 0.5 or r7.hover > 0.5, 1, 0)
@@ -377,6 +388,14 @@ scene PleamarThemes {
             text "Frame fill" { at: rx + 14 * u, y9 + rh / 2; anchor: left center; size: 13 * u; weight: 600; width: colw - 58 * u; lines: 1; color: mix(p_faint, p_ink, frame_bg); opacity: shown; family: "Space Grotesk" }
             zone box r19 { from: rx, y9; size: colw, rh; corner: 9 * u; cursor: pointer; label: "Frame fill"; active: here > 0.5 and y9 < top + slot_h - 4 * u }
             on press r19 { frame_bg = 1 - frame_bg }
+
+            let h20 = if(app_telegram > 0.5 or r20.hover > 0.5, 1, 0)
+            box { from: rx, y10 + 4 * u; size: colw, rh - 8 * u; corner: 9 * u; color: mint; opacity: 6% * r20.hover * shown }
+            PRound(x: rx + 2.4 * u, y: y10 + 4 * u, w: colw - 4.8 * u, h: rh - 8 * u, r: 6.6 * u, s: 31, wd: 1.5 * u, c: mix(p_faint, mint, app_telegram), a: (0.45 + 0.4 * app_telegram) * shown, f: h20 * fr)
+            PSwitch(sx: rx + colw - 28 * u, sy: y10 + rh / 2, on: app_telegram, av: shown, s: 6, f: h20 * fr)
+            text "Telegram" { at: rx + 14 * u, y10 + rh / 2; anchor: left center; size: 13 * u; weight: 600; width: colw - 58 * u; lines: 1; color: mix(p_faint, p_ink, app_telegram); opacity: shown; family: "Space Grotesk" }
+            zone box r20 { from: rx, y10; size: colw, rh; corner: 9 * u; cursor: pointer; label: "Telegram"; active: here > 0.5 and y10 < top + slot_h - 4 * u }
+            on press r20 { app_telegram = 1 - app_telegram }
 
         }
 

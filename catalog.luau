@@ -39,4 +39,6 @@ return {
     { id = "zed", app = "zed", input = "zed/pleamar", file = "templates/zed/pleamar.json", output = "$XDG_CONFIG_HOME/zed/themes/pleamar.json", marker = "pleamar-theme-engine" },
     { id = "limusic", app = "limusic", input = "limusic/pleamar", file = "templates/limusic/pleamar.css", output = "$XDG_CONFIG_HOME/limusic/matugen.css", marker = "/* pleamar-theme-engine */" },
     { id = "obsidian", app = "obsidian", input = "obsidian/pleamar", file = "templates/obsidian/pleamar.css", output = "{{obsidian_vaults}}/.obsidian/snippets/pleamar.css", detect = "obsidian_vaults", marker = "/* pleamar-theme-engine */", takeover = true },
+    { id = "telegram", app = "telegram", input = "telegram/pleamar", file = "templates/telegram/pleamar.tdesktop-theme", output = "$XDG_CONFIG_HOME/pleamar-themes/telegram.tdesktop-theme", detect = "telegram", marker = "// pleamar-theme-engine" },
+    { id = "spicetify", app = "spicetify", input = "spicetify/color", file = "templates/spicetify/color.ini", output = "$XDG_CONFIG_HOME/spicetify/Themes/pleamar/color.ini", detect = "spicetify", marker = "; pleamar-theme-engine", reload = "spicetify" },
 }
