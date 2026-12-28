@@ -7,7 +7,9 @@ full commit it copies into `addons/pleamar-themes/` with
 `bin/vitreus-sync-addons sync`.
 
 So pushing to `main` changes nothing for Vitreus users. Only a release
-moves the pin.
+reaches them: installing or updating Vitreus fetches each bundled add-on's
+newest release, and the pinned copy is only the fallback when that
+download fails.
 
 ## The flow
 
@@ -35,25 +37,25 @@ moves the pin.
    gh release create vX.Y.Z --title "Pleamar Themes X.Y.Z" --notes "..."
    ```
 
-   The tag must point at the commit with the bumped `addon.toml`; the bump
-   job in Vitreus reads the newest release tag, not `main`.
-4. **Wait for the weekly bump.** Vitreus's
-   `.github/workflows/addons-bump.yml` runs every Monday at 06:00 UTC. It
-   moves the pin to the newest release tag and opens a PR titled
-   "Bump bundled add-ons". It never merges on its own.
-5. **The maintainer merges that PR.** Only then is the new version in
-   Vitreus `main`, and users get it when they update Vitreus.
+   The tag must point at the commit with the bumped `addon.toml`.
+4. **Ask the maintainer to move the pin.** The weekly
+   `.github/workflows/addons-bump.yml` job is switched off, so do not wait
+   for a Monday PR: open an issue in `natepayn3/Vitreus` asking for the pin
+   in `addons/bundled.toml` to move to the new tag. The maintainer moves it
+   by hand.
+5. **Users get it on update regardless of the pin.** Installing or
+   updating Vitreus fetches the newest release; the pinned copy only
+   matters as a fallback when that download fails.
 
 ## Rules learned the hard way
 
-- Never expect `main` to be picked up: if there is no release tag, the
-  weekly bump finds nothing and opens no PR.
+- Never expect `main` to be picked up: without a release tag, nothing
+  reaches users.
 - `version` in `addon.toml` and the tag must match. The bundled copy is
   fetched by full commit SHA, so a moved tag does not retroactively
   change what was pinned.
 - A release that is not worth a minor bump can still be a patch; what
   matters is that it is a release, not the size of the change.
-- If the weekly bump PR is missing after a release, check that the tag
-  exists on the remote and that `gh release` published it. Asking the
-  maintainer to run `addons-bump.yml` manually (`workflow_dispatch`) is
-  legitimate.
+- If a release does not reach users, check that the tag exists on the
+  remote and that `gh release` published it, then ask the maintainer to
+  move the pin by hand.
